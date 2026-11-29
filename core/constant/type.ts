@@ -1,5 +1,4 @@
 import type {
-    SRRule,
     Token,
     Statement,
     LineFetcher,
@@ -41,7 +40,7 @@ export interface FactoryResult {
 }
 
 export interface RuleList {
-    sr: SRRule[]
+    sr: never[]
     rd: RDRule[]
     value: ValueCapability[]
 }

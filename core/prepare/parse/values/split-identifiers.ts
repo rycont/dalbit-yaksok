@@ -38,7 +38,9 @@ export function* splitIdentifierToken(
                 position: {
                     line: token.position.line,
                     column:
-                        token.position.column + token.value.length - suffix.length,
+                        token.position.column +
+                        token.value.length -
+                        suffix.length,
                 },
                 type: token.type,
                 value: suffix,

@@ -32,8 +32,11 @@ test('복구: 사전 닫는 중괄호 누락', async () => {
 
 test('복구: 인덱스 닫는 대괄호 누락', async () => {
     const session = new YaksokSession()
-    const codeFile = session.addModule('main', `목록 = [1, 2, 3]
-목록[1`)
+    const codeFile = session.addModule(
+        'main',
+        `목록 = [1, 2, 3]
+목록[1`,
+    )
 
     expect(codeFile.prepareErrors.length).toBe(1)
     expect(codeFile.prepareErrors[0]).toBeInstanceOf(BrokenBracketError)

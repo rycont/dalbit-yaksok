@@ -81,7 +81,9 @@ export const parenthesisStarter: StarterValueParser = {
                 if (after[0]?.type === TOKEN_TYPE.COMMA) {
                     const afterComma = skipSeparators(after.slice(1))
 
-                    if (afterComma[0]?.type === TOKEN_TYPE.CLOSING_PARENTHESIS) {
+                    if (
+                        afterComma[0]?.type === TOKEN_TYPE.CLOSING_PARENTHESIS
+                    ) {
                         const consumed = tokens.slice(
                             0,
                             tokens.length - afterComma.length + 1,

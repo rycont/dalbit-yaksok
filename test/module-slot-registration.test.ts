@@ -20,7 +20,7 @@ test('실행한 파일은 전역 스코프에 모듈 슬롯으로 등록된다',
 
     const slot = session.globalScope.slots.get(slotKey!)
     expect(slot && isModuleSlot(slot)).toBe(true)
-    expect((slot as { moduleScope: unknown }).moduleScope).toBe(
+    expect((slot as unknown as { moduleScope: unknown }).moduleScope).toBe(
         codeFile.ast.scope,
     )
 })

@@ -95,7 +95,7 @@ const TYPECAST_KEYWORDS: { keywords: string[]; target: TypeCastTarget }[] = [
 const typecastCompound: CompoundValueParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
     value: ['을', '를'],
-    *parse(node, tokens, scope) {
+    *parse(node, tokens, _scope) {
         for (const { keywords, target } of TYPECAST_KEYWORDS) {
             for (const keyword of keywords) {
                 if (

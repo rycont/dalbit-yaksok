@@ -21,7 +21,13 @@ function createLiteralStarter(
 }
 
 export const literalStarters: StarterValueParser[] = [
-    createLiteralStarter(['참', '맞음'], (tokens) => new BooleanLiteral(true, tokens)),
-    createLiteralStarter(['거짓', '아님'], (tokens) => new BooleanLiteral(false, tokens)),
+    createLiteralStarter(
+        ['참', '맞음'],
+        (tokens) => new BooleanLiteral(true, tokens),
+    ),
+    createLiteralStarter(
+        ['거짓', '아님'],
+        (tokens) => new BooleanLiteral(false, tokens),
+    ),
     createLiteralStarter('비어있음', (tokens) => new EmptyLiteral(tokens)),
 ]

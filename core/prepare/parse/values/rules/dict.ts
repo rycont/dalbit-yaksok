@@ -50,7 +50,10 @@ export const dictStarter: StarterValueParser = {
             rest: Token[],
         ): ValueParseResult {
             if (rest[0]?.type === TOKEN_TYPE.CLOSING_BRACE) {
-                const consumed = tokens.slice(0, tokens.length - rest.length + 1)
+                const consumed = tokens.slice(
+                    0,
+                    tokens.length - rest.length + 1,
+                )
                 const closing = new Expression('}', [rest[0]])
 
                 yield [new DictLiteral(pairs, closing, consumed), rest.slice(1)]
@@ -90,7 +93,10 @@ export const dictStarter: StarterValueParser = {
                     continue
                 }
 
-                if (isKeyToken(after[0]) && after[1]?.type === TOKEN_TYPE.COLON) {
+                if (
+                    isKeyToken(after[0]) &&
+                    after[1]?.type === TOKEN_TYPE.COLON
+                ) {
                     yield* collectPairs(pairs.concat(pair), after)
                 }
             }
@@ -140,7 +146,10 @@ export const dictStarter: StarterValueParser = {
                     continue
                 }
 
-                if (isKeyToken(after[0]) && after[1]?.type === TOKEN_TYPE.COLON) {
+                if (
+                    isKeyToken(after[0]) &&
+                    after[1]?.type === TOKEN_TYPE.COLON
+                ) {
                     cur = after
                     continue
                 }

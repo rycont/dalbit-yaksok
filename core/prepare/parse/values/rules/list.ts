@@ -42,7 +42,10 @@ export const listStarter: StarterValueParser = {
             rest: Token[],
         ): ValueParseResult {
             if (rest[0]?.type === TOKEN_TYPE.CLOSING_BRACKET) {
-                const consumed = tokens.slice(0, tokens.length - rest.length + 1)
+                const consumed = tokens.slice(
+                    0,
+                    tokens.length - rest.length + 1,
+                )
 
                 yield [
                     new ListLiteral(

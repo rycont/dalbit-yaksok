@@ -229,9 +229,7 @@ test('선언되지 않은 식별자는 접미 정적 부분을 뗀 후보를 먼
     const shapes = candidateShapes('철수에게 인사하기', frame)
 
     // 철수 + 에게로 나눈 호출 해석이 먼저, 날것의 식별자 후보는 뒤에 둔다
-    expect(shapes.filter(([, left]) => left === 0)[0][0]).toBe(
-        'FunctionInvoke',
-    )
+    expect(shapes.filter(([, left]) => left === 0)[0][0]).toBe('FunctionInvoke')
     expect(shapes).toContainEqual(['Identifier', 2])
 
     const result = await run(`

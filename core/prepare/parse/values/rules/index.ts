@@ -68,7 +68,12 @@ export const indexCompound: CompoundValueParser = {
             emptyIndex.tokens = tokens
 
             yield [
-                new IndexFetch(node, emptyIndex, node.tokens.concat(tokens), null),
+                new IndexFetch(
+                    node,
+                    emptyIndex,
+                    node.tokens.concat(tokens),
+                    null,
+                ),
                 [],
             ]
             return

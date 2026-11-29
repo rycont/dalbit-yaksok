@@ -1,7 +1,6 @@
 import {
     Evaluable,
     Expression,
-    Scope,
     StringPartSequence,
     StringStaticPart,
     Token,
@@ -31,7 +30,10 @@ function createStringStarter(
     return {
         tokenType: quoteType,
         *parse(tokens, scope, parse) {
-            yield* collect([new Expression(quote, [tokens[0]])], tokens.slice(1))
+            yield* collect(
+                [new Expression(quote, [tokens[0]])],
+                tokens.slice(1),
+            )
 
             function* collect(
                 parts: StringPart[],

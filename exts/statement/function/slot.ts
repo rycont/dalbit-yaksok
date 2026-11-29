@@ -1,10 +1,4 @@
-import {
-    Evaluable,
-    Node,
-    Scope,
-    Slot,
-    Token,
-} from '@dalbit-yaksok/core'
+import { Evaluable, Node, Scope, Slot, Token } from '@dalbit-yaksok/core'
 
 export const FUNCTION_SLOT_TYPE = Symbol('function')
 
@@ -13,7 +7,11 @@ export interface FunctionSlot extends Slot {
     readonly name: string
     // 맞춰진 호출 패턴의 인자들로 호출 노드를 만든다. 패턴을 소유한 함수
     // 확장만 이 책임을 가지며, 기본 Slot 계약에는 포함되지 않는다.
-    invoke?: (callScope: Scope, matchedNodes: Node[], tokens: Token[]) => Evaluable
+    invoke?: (
+        callScope: Scope,
+        matchedNodes: Node[],
+        tokens: Token[],
+    ) => Evaluable
 }
 
 export function createFunctionSlot(name: string): FunctionSlot {
