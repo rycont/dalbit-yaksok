@@ -1,7 +1,6 @@
 import { test, expect } from 'vite-plus/test'
 
 import {
-    AmbiguousFormulaBoundary,
     RunFrame,
     TOKEN_TYPE,
     YaksokSession,
@@ -101,33 +100,18 @@ test('괄호 없는 수식과 함수 호출은 두 해석을 모두 제안한다
     expect(complete.map(([name]) => name)).toContain('FunctionInvoke')
 })
 
-test('괄호 없이 수식과 호출을 섞으면 경계 모호 오류를 남긴다', async () => {
-    // 먼저 제안되는 해석이 호출로 끝나는 수식이므로, 기존
-    // AmbiguousFormulaBoundary 규칙이 괄호를 요구한다.
-    const session = new YaksokSession({ stdout() {} })
-    const codeFile = session.addModule(
-        'main',
-        `
-약속, (값) 두배
-    값 * 2 반환하기
-
-1 + 2 두배 보여주기
-`,
-    )
-
-    expect.assert.instanceOf(
-        codeFile.prepareErrors[0],
-        AmbiguousFormulaBoundary,
-    )
-
+test('괄호 없이 수식과 호출을 섞으면 호출이 오른쪽 피연산자에 붙는 해석이 선택된다', async () => {
+    // 두 해석(1 + 두배(2), 두배(1 + 2))이 모두 후보로 나오고 먼저 제안되는
+    // Formula 해석이 선택된다. 괄호로 원하는 해석을 직접 고를 수도 있다.
     const result = await run(`
 약속, (값) 두배
     값 * 2 반환하기
 
+1 + 2 두배 보여주기
 (1 + 2) 두배 보여주기
 1 + (2 두배) 보여주기
 `)
-    expect(result).toBe('6\n5\n')
+    expect(result).toBe('5\n6\n5\n')
 })
 
 test('괄호 없는 형변환을 함수 인자로 전달', async () => {

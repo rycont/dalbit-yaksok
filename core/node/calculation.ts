@@ -1,5 +1,4 @@
 import {
-    AmbiguousFormulaBoundary,
     BooleanValue,
     BrokenBracketError,
     Evaluable,
@@ -96,20 +95,6 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
         public override tokens: Token[],
     ) {
         super()
-
-        const lastTerm = terms[terms.length - 1]
-
-        if (lastTerm instanceof Evaluable && 'invokingArguments' in lastTerm) {
-            this.parsingErrors = this.parsingErrors.concat([
-                new AmbiguousFormulaBoundary({
-                    tokens: terms[terms.length - 2].tokens.concat(
-                        terms[terms.length - 1].tokens,
-                    ),
-                    node: this,
-                    scope: scope,
-                }),
-            ])
-        }
 
         this.subnode = terms
     }

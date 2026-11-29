@@ -105,16 +105,6 @@ export class UnexpectedEndOfCodeError extends YaksokError {
     }
 }
 
-export class AmbiguousFormulaBoundary extends YaksokError {
-    constructor(props: { tokens: Token[]; scope?: Scope; node?: Node }) {
-        super(props)
-    }
-
-    override get message(): string {
-        return `약속과 계산의 경계가 명확하지 않아요. 약속과 계산의 결과에 괄호를 씌워서 명확히 해주세요.`
-    }
-}
-
 export class UnparsableStatementError extends YaksokError {
     constructor(props: { tokens: Token[]; scope?: Scope }) {
         super(props)

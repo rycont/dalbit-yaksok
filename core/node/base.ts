@@ -11,7 +11,6 @@ import {
     NotDefinedIdentifierError,
     CannotParseError,
     RDRule,
-    AmbiguousFormulaBoundary,
     ReferenceSlot,
     MissingEvaluable,
 } from '@dalbit-yaksok/core'
@@ -183,17 +182,8 @@ export class Operator extends Node implements OperatorNode {
     }
 
     override validate(): YaksokError[] {
-        return this.ambiguousTokens?.length
-            ? [
-                  new AmbiguousFormulaBoundary({
-                      scope: this.scope,
-                      tokens: this.ambiguousTokens,
-                  }),
-              ]
-            : []
+        return []
     }
-
-    public ambiguousTokens?: Token[] | undefined
 }
 
 export interface OperatorNode {
