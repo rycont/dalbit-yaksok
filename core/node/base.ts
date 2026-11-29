@@ -155,6 +155,15 @@ export class Identifier extends Evaluable {
 export class Operator extends Node implements OperatorNode {
     static override friendlyName = '연산자'
 
+    // 피연산자 개수다. 이항 연산자는 2, `아니다` 같은 단항 연산자는 1이다.
+    // Formula는 이 개수만큼 스택에서 피연산자를 꺼낸다.
+    public arity: 1 | 2 = 2
+
+    // 수식이 항 나열을 다시 조립할 때 쓰는 우선순위와 결합 방향. 값이 클수록 먼저 묶인다.
+    // 각 연산자가 자기 값을 정하고 Formula는 숫자만 비교한다.
+    public precedence = -1
+    public rightAssociative = false
+
     constructor(
         public override value: string,
         public override tokens: Token[],

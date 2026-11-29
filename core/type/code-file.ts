@@ -65,7 +65,10 @@ export class CodeFile {
             throw new Error('CodeFile은 한번만 실행할 수 있습니다.')
         }
 
-        const runFrame = createRunFrame(this.ast.scope, this.session.baseFrame)
+        const runFrame = createRunFrame(
+            this.ast.scope,
+            this.session.baseFrame ?? this.session.globalFrame,
+        )
 
         try {
             await this.session.withRuntimeContext(
@@ -82,6 +85,11 @@ export class CodeFile {
             await Promise.allSettled(this.session.aliveListeners)
 
             this._ranFrame = runFrame
+            this.session.registerExecutedModule(
+                this.fileName,
+                this.ast.scope,
+                runFrame,
+            )
 
             return runFrame
         } catch (e) {

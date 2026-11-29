@@ -93,13 +93,19 @@ function createStatement(
                 return new EmptyEvaluable(scope)
             }
 
-            const parsed = parseValue(valueTokens, scope)
+            const partialNodes: Evaluable[] = []
 
-            if (parsed.length === 1 && parsed[0] instanceof Evaluable) {
-                return parsed[0]
+            for (const [node, leftTokens] of parseValue(valueTokens, scope)) {
+                if (leftTokens.length === 0) {
+                    return node
+                }
+
+                if (partialNodes.length < 10) {
+                    partialNodes.push(node)
+                }
             }
 
-            return new IncompleteEvaluable(parsed, valueTokens)
+            return new IncompleteEvaluable(partialNodes, valueTokens)
         },
     }
 

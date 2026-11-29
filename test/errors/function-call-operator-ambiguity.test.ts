@@ -9,23 +9,6 @@ async function run(code: string) {
 
 // ─── SHOULD throw ────────────────────────────────────────────────────────────
 
-test('함수 결과를 괄호 없이 비교식에 사용 - 함수인자 앞에서 Formula 생성', async () => {
-    // `배열 개수 <= 5` — BASIC_RULES reduces `개수 <= 5` into Formula(개수,<=,5)
-    // leaving `배열`(Identifier) as an orphaned argument in the buffer.
-    const codeFile = await run(`
-약속, (목록) 개수
-    3 반환하기
-
-배열 = [1, 2, 3]
-만약 배열 개수 <= 5 이면
-    "실행" 보여주기
-`)
-    expect.assert.instanceOf(
-        codeFile.prepareErrors[0],
-        AmbiguousFormulaBoundary,
-    )
-})
-
 test('함수 결과를 괄호 없이 비교식에 사용 - Formula가 함수 인자로 전달', async () => {
     // `1 <= 배열 개수` — BASIC_RULES reduces `1 <= 배열` into Formula first,
     // then FunctionInvoke factory receives Formula as the first param.

@@ -1,5 +1,6 @@
 import {
     AlreadyDefinedFunctionError,
+    CapabilityType,
     MissingStatementBody,
     Scope,
     TOKEN_TYPE,
@@ -11,6 +12,10 @@ import { j } from '@dalbit-yaksok/pattern'
 import { extractSignature } from './extract-signature.ts'
 import { FunctionDeclareHeader } from './node/header.ts'
 import { createCallingRules } from './calling-rule/create.ts'
+import { createInvokingArgumentsFactory } from './calling-rule/pattern.ts'
+import { functionValueCapability } from './calling-rule/value.ts'
+import { FunctionInvoke } from './node/invoke.ts'
+import { FunctionPartType } from './type.ts'
 import { DeclareEvent, DeclareFFI, DeclareFunction } from './node/declare.ts'
 import { createEventSubscriptionRules } from './calling-rule/event.ts'
 import { ReturnStatement } from './node/return.ts'
@@ -155,6 +160,35 @@ const functionGrammer: RDRule = {
 
         const slotKey = scope.addSlot(runnableSlot)
 
+        runnableSlot.pattern = signatureResult.signature.headerParts.map(
+            (part) => {
+                if (part.type === FunctionPartType.static) {
+                    return new Set(
+                        part.names
+                            .filter((t) => t.type === TOKEN_TYPE.IDENTIFIER)
+                            .map((t) => t.value),
+                    )
+                }
+
+                return parameterSlots.get(part.params[0])!
+            },
+        )
+
+        runnableSlot.invoke = (callScope, matchedNodes, tokens) => {
+            const invokingArgumentsFactory = createInvokingArgumentsFactory(
+                callScope,
+                signatureResult.signature,
+                parameterSlots,
+            )
+
+            return new FunctionInvoke(
+                callScope,
+                slotKey,
+                invokingArgumentsFactory(matchedNodes),
+                tokens,
+            )
+        }
+
         const callingRules = createCallingRules(
             signatureResult.signature,
             scope,
@@ -227,6 +261,10 @@ const functionGrammer: RDRule = {
                 consumed: ffiConsumed,
             }
         } else if (testResult.type === '이벤트') {
+            // 이벤트 슬롯의 호출은 구독 몸통(들여쓰기 블록)을 갖는 문장 수준
+            // 호출이다. 멘션 뒤 블록 호출 머리 판별에 쓰인다.
+            runnableSlot.blockCall = true
+
             const callbackSlot = createCallbackFunctionSlot()
             const callbackSlotKey = subscope.addSlot(callbackSlot)
 
@@ -324,6 +362,7 @@ const returnGrammer: RDRule = {
 const functionStatement: Extension = {
     capabilties: {
         [CapabilityType.Statement]: [functionGrammer, returnGrammer],
+        [CapabilityType.Value]: functionValueCapability,
     },
 }
 

@@ -34,7 +34,10 @@ export class Scope {
               },
     ) {
         if ('session' in config) {
-            this.parent = config.session.baseFrame?.scope || null
+            this.parent =
+                config.session.baseFrame?.scope ??
+                config.session.globalScope ??
+                null
             this.codeFile = config.codeFile
             this.session = config.session
 
@@ -43,6 +46,9 @@ export class Scope {
                     (e) => e.capabilties.Grammer || [],
                 ),
                 sr: [],
+                value: config.session.extensions.flatMap(
+                    (e) => e.capabilties.Value || [],
+                ),
             }
 
             this.ruleList = extendedRules
@@ -54,6 +60,7 @@ export class Scope {
             this.ruleList = {
                 rd: [],
                 sr: [],
+                value: [],
             }
         }
     }

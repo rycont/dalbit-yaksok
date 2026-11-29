@@ -1,8 +1,11 @@
 import {
     ErrorInModuleError,
     hasReferenceSlot,
+    isMentionable,
+    Mentionable,
     ReferenceSlot,
     RunFrame,
+    SlotKey,
     Token,
     YaksokError,
 } from '@dalbit-yaksok/core'
@@ -12,7 +15,7 @@ export class Mention extends Evaluable {
     constructor(
         private fileName: string,
         private instance: Evaluable,
-        private declaredFrame: RunFrame,
+        private moduleSlotKey: SlotKey,
         public tokens: Token[],
     ) {
         super()
@@ -24,10 +27,18 @@ export class Mention extends Evaluable {
                 return await this.instance.execute(runFrame)
             }
 
+            const moduleValue = runFrame.get(this.moduleSlotKey)
+
+            if (!isMentionable(moduleValue)) {
+                throw new Error(
+                    '모듈 슬롯의 값이 멘션할 수 있는 값이 아닙니다.',
+                )
+            }
+
+            const moduleFrame = moduleValue[Mentionable].frame
+
             const childFrame = runFrame.createChild(this.instance.scope)
-            const reference = this.declaredFrame.get(
-                this.instance[ReferenceSlot],
-            )
+            const reference = moduleFrame.get(this.instance[ReferenceSlot])
 
             childFrame.set(this.instance[ReferenceSlot], reference)
             return await this.instance.execute(childFrame)

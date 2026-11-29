@@ -4,6 +4,7 @@ import {
     InvalidTypeForCompareError,
     InvalidTypeForOperatorError,
     ListValue,
+    NotBooleanTypeError,
     NumberValue,
     Operator,
     PrimitiveValue,
@@ -23,6 +24,8 @@ import {
 export class PlusOperator extends Operator {
     static override friendlyName = '더하기(+)'
     static sign = '+'
+
+    public override precedence = 3
 
     constructor(
         public scope: Scope,
@@ -98,6 +101,8 @@ export class MinusOperator extends Operator {
     static override friendlyName = '빼기(-)'
     static sign = '-'
 
+    public override precedence = 3
+
     constructor(
         public scope: Scope,
         public override tokens: Token[],
@@ -139,6 +144,8 @@ export class MinusOperator extends Operator {
 export class MultiplyOperator extends Operator {
     static override friendlyName = '곱하기(*)'
     static sign = '*'
+
+    public override precedence = 4
 
     constructor(
         public scope: Scope,
@@ -240,6 +247,8 @@ export class DivideOperator extends Operator {
     static override friendlyName = '나누기(/)'
     static sign = '/'
 
+    public override precedence = 4
+
     constructor(
         public scope: Scope,
         public override tokens: Token[],
@@ -281,6 +290,8 @@ export class DivideOperator extends Operator {
 export class ModularOperator extends Operator {
     static override friendlyName = '나머지(%)'
     static sign = '%'
+
+    public override precedence = 4
 
     constructor(
         public scope: Scope,
@@ -324,6 +335,9 @@ export class PowerOperator extends Operator {
     static override friendlyName = '제곱(**)'
     static sign = '**'
 
+    public override precedence = 5
+    public override rightAssociative = true
+
     constructor(
         public scope: Scope,
         public override tokens: Token[],
@@ -366,6 +380,8 @@ export class IntegerDivideOperator extends Operator {
     static override friendlyName = '정수 나누기(//)'
     static sign = '//'
 
+    public override precedence = 4
+
     constructor(
         public scope: Scope,
         public override tokens: Token[],
@@ -407,6 +423,8 @@ export class IntegerDivideOperator extends Operator {
 export class EqualOperator extends Operator {
     static override friendlyName = '같다(==)'
     static sign = '=='
+
+    public override precedence = 2
 
     constructor(
         public scope: Scope,
@@ -471,6 +489,8 @@ export class NotEqualOperator extends Operator {
     static override friendlyName = '같지 않다(!=)'
     static sign = '!='
 
+    public override precedence = 2
+
     constructor(
         public scope: Scope,
         public override tokens: Token[],
@@ -502,6 +522,8 @@ export class NotEqualOperator extends Operator {
 export class AndOperator extends Operator {
     static override friendlyName = '이고'
     static sign = '이고'
+
+    public override precedence = 1
 
     constructor(
         public scope: Scope,
@@ -554,6 +576,8 @@ export class OrOperator extends Operator {
     static override friendlyName = '이거나(거나)'
     static sign = '이거나(거나)'
 
+    public override precedence = 0
+
     constructor(
         public scope: Scope,
         public override tokens: Token[],
@@ -601,9 +625,50 @@ export class OrOperator extends Operator {
     }
 }
 
+export class NotOperator extends Operator {
+    static override friendlyName = '부정(아니다)'
+    static sign = '아니다'
+
+    // 비교보다 낮고 이고보다 높다 (비교 > 아니다 > 이고 > 이거나).
+    public override precedence = 1.5
+
+    public override arity = 1 as const
+
+    constructor(
+        public scope: Scope,
+        public override tokens: Token[],
+    ) {
+        super(NotOperator.sign, tokens)
+    }
+
+    override toPrint(): string {
+        return '아니다'
+    }
+
+    override async call(
+        left: () => Promise<ValueType>,
+        _right?: () => Promise<ValueType>,
+    ): Promise<BooleanValue> {
+        const value = await left()
+
+        if (!(value instanceof BooleanValue)) {
+            throw new NotBooleanTypeError({
+                resource: {
+                    value,
+                },
+                tokens: this.tokens,
+            })
+        }
+
+        return new BooleanValue(!value.value)
+    }
+}
+
 export class GreaterThanOperator extends Operator {
     static override friendlyName = '크다(>)'
     static sign = '>'
+
+    public override precedence = 2
 
     constructor(
         public scope: Scope,
@@ -644,6 +709,8 @@ export class LessThanOperator extends Operator {
     static override friendlyName = '작다(<)'
     static sign = '<'
 
+    public override precedence = 2
+
     constructor(
         public scope: Scope,
         public override tokens: Token[],
@@ -682,6 +749,8 @@ export class LessThanOperator extends Operator {
 export class GreaterThanOrEqualOperator extends Operator {
     static override friendlyName = '크거나 같다(>=)'
     static sign = '>='
+
+    public override precedence = 2
 
     constructor(
         public scope: Scope,
@@ -722,6 +791,8 @@ export class LessThanOrEqualOperator extends Operator {
     static override friendlyName = '작거나 같다(<=)'
     static sign = '<='
 
+    public override precedence = 2
+
     constructor(
         public scope: Scope,
         public override tokens: Token[],
@@ -760,6 +831,8 @@ export class LessThanOrEqualOperator extends Operator {
 export class RangeOperator extends Operator {
     static override friendlyName = '범위에서 목록 만들기(~)'
     static sign = '~'
+
+    public override precedence = 2
 
     constructor(
         public scope: Scope,

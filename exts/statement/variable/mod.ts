@@ -1,4 +1,5 @@
 import {
+    CapabilityType,
     Evaluable,
     Extension,
     FactoryParsers,

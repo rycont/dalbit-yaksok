@@ -1,12 +1,9 @@
 import {
     Evaluable,
-    Identifier,
     ListLiteral,
     Node,
-    PatternUnitChain,
     Scope,
     SlotKey,
-    TOKEN_TYPE,
     TupleLiteral,
     YaksokError,
 } from '@dalbit-yaksok/core'
@@ -15,34 +12,15 @@ import {
     FunctionSignature,
     ParameterElement,
 } from '../type.ts'
-import { j } from '@dalbit-yaksok/pattern'
 import { TooManyArgumentsError } from '../error/too-many-arguments.ts'
 import { InvokingArguments } from '../node/arguments.ts'
 
-export function createCallingPattern(
+export function createInvokingArgumentsFactory(
     scope: Scope,
     signature: FunctionSignature,
     parameterSlots: Map<ParameterElement, SlotKey>,
 ) {
-    const pattern = signature.headerParts.map((g): PatternUnitChain<Node> => {
-        if (g.type === FunctionPartType.parameter) {
-            return j.instance(Evaluable)
-        }
-
-        return j
-            .instance(Identifier)
-            .field({
-                value: j.enum(g.names.map((n) => n.value)),
-            })
-            .meta({
-                isSuffix: g.isSuffix,
-                nameOptions: g.names
-                    .filter((t) => t.type === TOKEN_TYPE.IDENTIFIER)
-                    .map((t) => t.value),
-            })
-    })
-
-    function invokingArgumentsFactory(nodes: Node[]) {
+    return function invokingArgumentsFactory(nodes: Node[]) {
         const nodesWithPart = signature.headerParts.flatMap((part, index) =>
             part.type === FunctionPartType.parameter
                 ? [
@@ -113,10 +91,5 @@ export function createCallingPattern(
             nodes.flatMap((n) => n.tokens),
             group.error || [],
         )
-    }
-
-    return {
-        pattern,
-        invokingArgumentsFactory,
     }
 }

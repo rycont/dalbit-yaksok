@@ -6,6 +6,7 @@ export function concatRuleList(items: (RuleList | undefined)[]): RuleList {
             items[0] ?? {
                 rd: [],
                 sr: [],
+                value: [],
             }
         )
     }
@@ -15,6 +16,7 @@ export function concatRuleList(items: (RuleList | undefined)[]): RuleList {
     return {
         rd: (items?.[0]?.rd || []).concat(rest.rd || []),
         sr: (items?.[0]?.sr || []).concat(rest.sr || []),
+        value: (items?.[0]?.value || []).concat(rest.value || []),
     }
 }
 
@@ -22,5 +24,6 @@ export function createRuleList(): RuleList {
     return {
         rd: [],
         sr: [],
+        value: [],
     }
 }
