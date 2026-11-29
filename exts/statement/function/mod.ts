@@ -323,7 +323,7 @@ const returnGrammer: RDRule = {
 
 const functionStatement: Extension = {
     capabilties: {
-        Grammer: [functionGrammer, returnGrammer],
+        [CapabilityType.Statement]: [functionGrammer, returnGrammer],
     },
 }
 

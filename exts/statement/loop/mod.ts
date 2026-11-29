@@ -8,7 +8,7 @@ import continueCapability from './continue/grammer'
 
 const extension: Extension = {
     capabilties: {
-        Grammer: [
+        [CapabilityType.Statement]: [
             conditional,
             counted,
             list,

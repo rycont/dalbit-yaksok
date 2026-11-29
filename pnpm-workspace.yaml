@@ -8,6 +8,7 @@ packages:
     - exts/math
     - exts/statistics
     - exts/statement/*
+    - exts/value/*
     - sidekick/pattern/
 
 allowBuilds:

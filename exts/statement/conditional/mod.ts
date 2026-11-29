@@ -1,4 +1,5 @@
 import {
+    CapabilityType,
     EmptyEvaluable,
     Extension,
     FactoryParsers,
@@ -60,7 +61,7 @@ const elsePattern = j
 
 const extension: Extension = {
     capabilties: {
-        Grammer: [
+        [CapabilityType.Statement]: [
             {
                 name: '조건문',
                 description: '조건이 맞을 때만 실행해요',

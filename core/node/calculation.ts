@@ -28,7 +28,7 @@ import {
     ValueType,
     YaksokError,
 } from '@dalbit-yaksok/core'
-import { FunctionInvoke } from '@dalbit-yaksok/statement-function'
+// import { FunctionInvoke } from '@dalbit-yaksok/statement-function'
 
 export class ValueWithParenthesis extends Evaluable<Evaluable> {
     static override friendlyName = '괄호로 묶인 값'

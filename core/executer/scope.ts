@@ -104,6 +104,16 @@ export class Scope {
     public addRuleList(ruleList: RuleList) {
         this.ruleList = concatRuleList([this.ruleList, ruleList])
     }
+
+    public *enumerateParent(): Generator<Scope> {
+        yield this
+
+        if (this.parent) {
+            yield* this.parent.enumerateParent()
+        }
+
+        return
+    }
 }
 
 export interface RunFrame {

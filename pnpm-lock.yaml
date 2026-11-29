@@ -350,6 +350,12 @@ importers:
         specifier: workspace:*
         version: link:../../core
 
+  exts/value/identifier:
+    dependencies:
+      '@dalbit-yaksok/core':
+        specifier: workspace:*
+        version: link:../../../core
+
   scripts:
     dependencies:
       '@dalbit-yaksok/core':

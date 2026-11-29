@@ -14,14 +14,14 @@ import {
     SlotKey,
 } from '@dalbit-yaksok/core'
 
-import functionStatement from '@dalbit-yaksok/statement-function'
+// import functionStatement from '@dalbit-yaksok/statement-function'
 import variableStatement from '@dalbit-yaksok/statement-variable'
 import conditionalStatement from '@dalbit-yaksok/statement-conditional'
 import loopStatement from '@dalbit-yaksok/statement-loop'
 import printStatement from '@dalbit-yaksok/statement-print'
 
 const DEFAULT_EXTS: Extension[] = [
-    functionStatement,
+    // functionStatement,
     variableStatement,
     conditionalStatement,
     loopStatement,

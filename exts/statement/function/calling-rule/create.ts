@@ -1,6 +1,6 @@
 import { concatRuleList, RuleList, Scope, SlotKey } from '@dalbit-yaksok/core'
 import { FunctionPartType, FunctionSignature, ParameterElement } from '../type'
-import { createInterleavingRule } from './interleaving'
+
 import { createBlockRule } from './block'
 
 export function createCallingRules(
@@ -9,13 +9,6 @@ export function createCallingRules(
     slot: SlotKey,
     parameterSlots: Map<ParameterElement, SlotKey>,
 ): RuleList {
-    const interleavingRule = createInterleavingRule(
-        scope,
-        slot,
-        signature,
-        parameterSlots,
-    )
-
     const isTrailingParameters =
         signature.headerParts.findIndex(
             (part) => part.type === FunctionPartType.parameter,
@@ -24,7 +17,7 @@ export function createCallingRules(
 
     if (!isTrailingParameters) {
         return {
-            sr: [interleavingRule],
+            sr: [],
             rd: [],
         }
     }
@@ -34,7 +27,7 @@ export function createCallingRules(
     return concatRuleList([
         blockRule,
         {
-            sr: [interleavingRule],
+            sr: [],
             rd: [],
         },
     ])

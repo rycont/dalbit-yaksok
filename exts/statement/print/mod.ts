@@ -15,7 +15,7 @@ const pattern = j
 
 const extension: Extension = {
     capabilties: {
-        Grammer: [
+        [CapabilityType.Statement]: [
             {
                 name: '보여주기',
                 factory(code, parse, scope) {

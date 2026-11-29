@@ -44,7 +44,7 @@ const indexSetterPattern = j
 
 const extension: Extension = {
     capabilties: {
-        Grammer: [
+        [CapabilityType.Statement]: [
             {
                 name: '변수 정하기',
                 factory(code, parse, scope) {

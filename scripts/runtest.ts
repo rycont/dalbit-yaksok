@@ -5,7 +5,7 @@ const session = new YaksokSession()
 await session
     .addModule(
         'main',
-        `번역(Runtime), (A)랄까 고민하기
-`,
+        `이름 = "홍길동" + 37
+이름 보여주기`,
     )
     .run()

@@ -1,7 +1,6 @@
 import {
     Evaluable,
     Expression,
-    NotAcceptableSignal,
     PlusOperator,
     RunFrame,
     Scope,
@@ -50,10 +49,6 @@ export class StringPartSequence extends Evaluable<
         content: (StringStaticPart | Evaluable | Expression)[],
         public override tokens: Token[],
     ) {
-        if (StringPartSequence.isBroken(content)) {
-            throw new NotAcceptableSignal()
-        }
-
         super()
         this.subnode = content
     }
