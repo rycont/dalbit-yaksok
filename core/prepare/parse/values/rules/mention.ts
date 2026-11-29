@@ -14,6 +14,7 @@ import {
     ReferenceSlot,
     RunFrame,
     Scope,
+    Slot,
     SlotKey,
     Statement,
     StatementCaller,
@@ -32,9 +33,29 @@ export const mentionStarter: StarterValueParser = {
     tokenType: TOKEN_TYPE.MENTION,
     *parse(tokens, scope) {
         const mentionToken = tokens[0]
-        const [slotKey, definedScope] = scope.findSlot(mentionToken.value)
-        const slot =
-            slotKey === null ? undefined : definedScope.slots.get(slotKey)
+
+        // 다른 이름 슬롯과 같이 패턴 기반으로 찾는다. 모듈 슬롯의 패턴은
+        // '@파일이름' 하나짜리라 멘션 토큰 하나가 맞으면 전체 일치다.
+        let slotKey: SlotKey | null = null
+        let slot: Slot | undefined
+
+        for (const [key, candidate] of scope.enumerateSlots()) {
+            if (!candidate.pattern) {
+                continue
+            }
+
+            const first = candidate.pattern[0]
+
+            if (
+                candidate.pattern.length === 1 &&
+                first instanceof Set &&
+                first.has(mentionToken.value)
+            ) {
+                slotKey = key
+                slot = candidate
+                break
+            }
+        }
 
         if (slotKey === null || !slot || !isModuleSlot(slot)) {
             const instance = new UnknownMentionTarget([mentionToken])

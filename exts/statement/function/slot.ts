@@ -28,18 +28,19 @@ export interface ParameterSlot {
     readonly type: typeof PARAMETER_SLOT_TYPE
     readonly name: string
     readonly optional?: boolean
-    readonly pattern: null
 }
 
 export function createParameterSlot(
     name: string,
     optional?: boolean,
-): ParameterSlot {
+): ParameterSlot & Slot {
     return {
         type: PARAMETER_SLOT_TYPE,
         optional,
         name,
-        pattern: null,
+        // 매개변수도 이름 하나짜리 패턴을 가져 변수와 같은 패턴 기반
+        // 탐색으로 찾는다.
+        pattern: [new Set([name])],
     }
 }
 

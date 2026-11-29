@@ -112,6 +112,16 @@ export class Scope {
         this.ruleList = concatRuleList([this.ruleList, ruleList])
     }
 
+    // 안쪽 스코프부터 [슬롯 키, 슬롯, 정의된 스코프]를보낸다. 패턴 기반
+    // 탐색이 모든 슬롯을 같은 순서로 순회하게 하는 공통 열거다.
+    public *enumerateSlots(): Generator<[SlotKey, Slot, Scope]> {
+        for (const current of this.enumerateParent()) {
+            for (const [key, slot] of current.slots.entries()) {
+                yield [key, slot, current]
+            }
+        }
+    }
+
     public *enumerateParent(): Generator<Scope> {
         yield this
 

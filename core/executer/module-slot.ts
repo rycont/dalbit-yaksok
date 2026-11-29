@@ -18,7 +18,9 @@ export function createModuleSlot(
     return {
         type: MODULE_SLOT_TYPE,
         name: '@' + fileName,
-        pattern: null,
+        // 멘션 토큰 하나와 맞는 이름 하나짜리 패턴이다. 다른 이름 슬롯과
+        // 같은 패턴 기반 탐색으로 찾는다.
+        pattern: [new Set(['@' + fileName])],
         moduleScope,
     }
 }

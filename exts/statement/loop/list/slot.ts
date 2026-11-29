@@ -6,6 +6,7 @@ export function createItemIndicatorSlot(name: string): Slot {
     return {
         type: INDICATOR_SLOT_TYPE,
         name,
-        pattern: null,
+        // 반복 지시 변수도 이름 하나짜리 패턴으로 찾는다.
+        pattern: [new Set([name])],
     }
 }
