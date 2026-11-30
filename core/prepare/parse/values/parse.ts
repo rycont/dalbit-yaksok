@@ -13,6 +13,7 @@ import {
     ComposingTokenParser,
     NestedValueParser,
     StartingTokenParser,
+    ValueParseCandidate,
     ValueParseResult,
 } from './rule'
 import { numberStarter } from './rules/number'
@@ -56,7 +57,43 @@ interface SeekableSlot {
     slot: Slot
 }
 
-export function* parseValue(scope: Scope, tokens: Token[]): ValueParseResult {
+// 같은 문장 안에서 같은 토큰 흐름은 같은 후보 목록을 가진다. 슬롯 시도마다
+// 반복되던 하위 파싱을 나눠 쓰기 위해 (토큰 흐름, 금지 슬롯 집합) 단위로
+// 메모한다. 메모는 parseValue 한 번의 호출 안에서만 유효하다. 스코프가
+// 바뀌면 슬롯 목록이 달라지므로 호출을 넘나들지 않는다.
+type ParseMemo = Map<string, ValueParseCandidate[]>
+
+const SLOT_IDS = new WeakMap<Slot, number>()
+let nextSlotId = 1
+
+function slotId(slot: Slot): number {
+    let id = SLOT_IDS.get(slot)
+    if (!id) {
+        id = nextSlotId++
+        SLOT_IDS.set(slot, id)
+    }
+    return id
+}
+
+function memoKey(tokens: Token[], bannedSlot: Set<Slot>): string {
+    const stream = tokens
+        .map(
+            (t) =>
+                `${t.type} ${t.value} ${t.position.line}:${t.position.column}`,
+        )
+        .join('')
+    const banned = [...bannedSlot]
+        .map(slotId)
+        .sort((a, b) => a - b)
+        .join(',')
+    return stream + '' + banned
+}
+
+export function* parseValue(
+    scope: Scope,
+    tokens: Token[],
+    useMemo = true,
+): ValueParseResult {
     // 패턴이 있는 슬롯만 수집한다. 패턴이 긴(구체적인) 슬롯부터 맞춰 본다.
     const seekableSlots = scope
         .enumerateSlots()
@@ -67,7 +104,13 @@ export function* parseValue(scope: Scope, tokens: Token[]): ValueParseResult {
         .toArray()
         .toSorted((a, b) => b.slot.pattern!.length - a.slot.pattern!.length)
 
-    yield* parseValueWithSlots(scope, tokens, seekableSlots, new Set())
+    yield* parseValueWithSlots(
+        scope,
+        tokens,
+        seekableSlots,
+        new Set(),
+        useMemo ? new Map() : null,
+    )
 }
 
 function* parseValueWithSlots(
@@ -75,11 +118,39 @@ function* parseValueWithSlots(
     tokens: Token[],
     slots: SeekableSlot[],
     bannedSlot: Set<Slot>,
+    memo: ParseMemo | null,
+): ValueParseResult {
+    // 재귀의 모든 간선은 토큰 흐름을 줄이거나 금지 집합을 키우므로 같은
+    // 키의 재진입은 없다. 형제 시도의 중복 하위 파싱만 캐시로 합친다.
+    if (memo) {
+        const key = memoKey(tokens, bannedSlot)
+        const cached = memo.get(key)
+        if (cached) {
+            yield* cached
+            return
+        }
+        const results = [
+            ...parseValueWithSlotsInner(scope, tokens, slots, bannedSlot, memo),
+        ]
+        memo.set(key, results)
+        yield* results
+        return
+    }
+
+    yield* parseValueWithSlotsInner(scope, tokens, slots, bannedSlot, memo)
+}
+
+function* parseValueWithSlotsInner(
+    scope: Scope,
+    tokens: Token[],
+    slots: SeekableSlot[],
+    bannedSlot: Set<Slot>,
+    memo: ParseMemo | null,
 ): ValueParseResult {
     // 인자·피연산자 파싱용 콜백. 재진입 금지는 파서에 들어올 때마다
     // 초기화한다.
     const parse = (parsingTokens: Token[]): ValueParseResult =>
-        parseValueWithSlots(scope, parsingTokens, slots, new Set())
+        parseValueWithSlots(scope, parsingTokens, slots, new Set(), memo)
 
     // 값 자체(리터럴·멘션)와 그 결합을 먼저 제안한다. 수식 결합이 있는
     // 입력(1 + 2 두배)에서 수식 전체가 먼저 선택되고, 슬롯이 전부를
@@ -127,6 +198,7 @@ function* parseValueWithSlots(
                     patternIndex === 0
                         ? new Set([...bannedSlot, slot])
                         : bannedSlot,
+                    memo,
                 ),
         )
 
@@ -159,6 +231,7 @@ function* parseValueWithSlots(
                 [head, suffix, ...tokens.slice(1)],
                 slots,
                 bannedSlot,
+                memo,
             )
         }
     }
