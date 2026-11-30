@@ -304,6 +304,7 @@ function* parseValueWithSlotsInner(
                   )
 
         const valueCandidates = parseTokensFromPattern(
+            scope,
             tokens,
             slot.pattern!,
             0,
@@ -340,21 +341,6 @@ function* parseValueWithSlotsInner(
         }
     }
 
-    // 그대로는 어떤 슬롯과도 맞지 않는 식별자(`먹을_음식을`)는 조사 등
-    // 접미 정적 부분을 떼어 맞춰본다. 머리가 선언된 슬롯일 때만 쪼개며,
-    // 쪼갠 입력의 모든 후보가 이 위치의 후보가 된다.
-    if (tokens[0]?.type === TOKEN_TYPE.IDENTIFIER) {
-        for (const [head, suffix] of splitIdentifierToken(tokens[0], scope)) {
-            yield* parseValueWithSlots(
-                scope,
-                [head, suffix, ...tokens.slice(1)],
-                slots,
-                bannedSlot,
-                memo,
-            )
-        }
-    }
-
     // 어떤 슬롯도 이 토큰에서 정적 부분으로 시작해 실제로 맞지 않았다면
     // 날것의 식별자 후보를 남긴다. 선언되지 않은 이름도 후보로 보존해
     // 모호성을 잃지 않는다.
@@ -388,6 +374,7 @@ function* parseValueWithSlotsInner(
 }
 
 function* parseTokensFromPattern(
+    scope: Scope,
     tokens: Token[],
     pattern: SlotPattern,
     patternIndex: number,
@@ -406,10 +393,27 @@ function* parseTokensFromPattern(
     const firstUnit = pattern[patternIndex]
 
     if (typeof firstUnit === 'symbol') {
-        {
-            for (const candidate of parse(tokens, patternIndex)) {
+        // 인자 자리에서 식별자 토큰을 머리+접미(조사 등)로 나눠 맞춘다.
+        // 머리가 선언된 슬롯일 때만 쪼갠다.
+        const argStreams =
+            firstToken.type === TOKEN_TYPE.IDENTIFIER
+                ? [
+                      tokens,
+                      ...[...splitIdentifierToken(firstToken, scope)].map(
+                          ([head, suffix]) => [
+                              head,
+                              suffix,
+                              ...tokens.slice(1),
+                          ],
+                      ),
+                  ]
+                : [tokens]
+
+        for (const stream of argStreams) {
+            for (const candidate of parse(stream, patternIndex)) {
                 const [value, leftTokens] = candidate
                 const nextCandidates = parseTokensFromPattern(
+                    scope,
                     leftTokens,
                     pattern,
                     patternIndex + 1,
@@ -430,6 +434,7 @@ function* parseTokensFromPattern(
             firstUnit.has(firstToken.value)
         ) {
             yield* parseTokensFromPattern(
+                scope,
                 tokens.slice(1),
                 pattern,
                 patternIndex + 1,
