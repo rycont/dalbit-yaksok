@@ -45,8 +45,7 @@ export function* matchSlotPattern(
 
             if (
                 token &&
-                (token.type === TOKEN_TYPE.IDENTIFIER ||
-                    token.type === TOKEN_TYPE.MENTION) &&
+                token.type === TOKEN_TYPE.IDENTIFIER &&
                 part.has(token.value)
             ) {
                 matchedNodes[partIndex] = new Identifier(

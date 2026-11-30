@@ -30,9 +30,13 @@ import { StartingTokenParser } from '../rule'
 // 스코프를 모두 볼 수 있는 합성 스코프에서 맞춘다. 인자가 호출한 쪽
 // 스코프에서 평가되어야 하기 때문이다.
 export const mentionStarter: StartingTokenParser = {
-    tokenType: TOKEN_TYPE.MENTION,
+    tokenType: TOKEN_TYPE.IDENTIFIER,
     *parse(tokens, scope) {
         const mentionToken = tokens[0]
+
+        if (!mentionToken.value.startsWith('@')) {
+            return
+        }
 
         // 모듈 슬롯을 찾는다. 값으로 읽히는 멘션(`@수학 파이`)은 모듈
         // 슬롯의 패턴 탐색이 만들고, 여기서는 블록 호출 머리와 못 찾은

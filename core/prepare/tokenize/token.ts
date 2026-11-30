@@ -23,7 +23,6 @@ export enum TOKEN_TYPE {
     NEW_LINE = 'NEW_LINE',
     NEW_LINE_IN_SEQUENCE = 'NEW_LINE_IN_SEQUENCE',
     LINE_COMMENT = 'LINE_COMMENT',
-    MENTION = 'MENTION',
     UNKNOWN = 'UNKNOWN',
     QUESTION_MARK = 'QUESTION_MARK',
 }
@@ -56,7 +55,6 @@ export const TOKEN_TYPE_TO_TEXT: Record<TOKEN_TYPE, string> = {
     [TOKEN_TYPE.FFI_BODY]: '번역 코드',
     [TOKEN_TYPE.NEW_LINE]: '줄바꿈',
     [TOKEN_TYPE.LINE_COMMENT]: '주석',
-    [TOKEN_TYPE.MENTION]: '불러오기',
     [TOKEN_TYPE.UNKNOWN]: '알 수 없음',
     [TOKEN_TYPE.QUESTION_MARK]: '물음표',
     [TOKEN_TYPE.NEW_LINE_IN_SEQUENCE]: '물바꿈',

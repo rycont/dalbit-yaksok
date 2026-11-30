@@ -226,9 +226,7 @@ function* parseValueWithSlotsInner(
     // 부르는 해석이 이기지 않도록 정적 고정 후보를 먼저 맞춘다.
     const firstToken = tokens[0]
     const anchoredFirst =
-        firstToken &&
-        (firstToken.type === TOKEN_TYPE.IDENTIFIER ||
-            firstToken.type === TOKEN_TYPE.MENTION)
+        firstToken && firstToken.type === TOKEN_TYPE.IDENTIFIER
             ? (slot: Slot) =>
                   slot.pattern![0] instanceof Set &&
                   (slot.pattern![0] as Set<string>).has(firstToken.value)
@@ -255,14 +253,11 @@ function* parseValueWithSlotsInner(
 
             return tokens.some(
                 (token) =>
-                    (token.type === TOKEN_TYPE.IDENTIFIER &&
-                        [...unit].some(
-                            (name) =>
-                                token.value === name ||
-                                token.value.endsWith(name),
-                        )) ||
-                    (token.type === TOKEN_TYPE.MENTION &&
-                        unit.has(token.value)),
+                    token.type === TOKEN_TYPE.IDENTIFIER &&
+                    [...unit].some(
+                        (name) =>
+                            token.value === name || token.value.endsWith(name),
+                    ),
             )
         })
 
@@ -330,7 +325,11 @@ function* parseValueWithSlotsInner(
     // 어떤 슬롯도 이 토큰에서 정적 부분으로 시작해 실제로 맞지 않았다면
     // 날것의 식별자 후보를 남긴다. 선언되지 않은 이름도 후보로 보존해
     // 모호성을 잃지 않는다.
-    if (!claimedAsReference && tokens[0]?.type === TOKEN_TYPE.IDENTIFIER) {
+    if (
+        !claimedAsReference &&
+        tokens[0]?.type === TOKEN_TYPE.IDENTIFIER &&
+        !tokens[0].value.startsWith('@')
+    ) {
         yield [
             new Identifier(scope, null, tokens[0].value, [tokens[0]]),
             tokens.slice(1),
@@ -377,8 +376,7 @@ function* parseTokensFromPattern(
         }
     } else {
         if (
-            (firstToken.type === TOKEN_TYPE.IDENTIFIER ||
-                firstToken.type === TOKEN_TYPE.MENTION) &&
+            firstToken.type === TOKEN_TYPE.IDENTIFIER &&
             firstUnit.has(firstToken.value)
         ) {
             yield* parseTokensFromPattern(
