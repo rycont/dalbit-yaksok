@@ -1,5 +1,7 @@
 import { SlotKey } from './scope'
 
+export type SlotPattern = (Set<string> | SlotKey)[]
+
 export interface Slot {
     type: symbol
     name: string | null
