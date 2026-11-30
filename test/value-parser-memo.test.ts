@@ -3,7 +3,6 @@ import { test, expect } from 'vite-plus/test'
 import {
     Buildable,
     EmptyLiteral,
-    PARSE_STATS,
     RunFrame,
     Scope,
     Slot,
@@ -14,6 +13,7 @@ import {
     tokenize,
 } from '@dalbit-yaksok/core'
 import { math } from '../exts/math/mod.ts'
+import { PARSE_STATS } from '../core/prepare/parse/values/parse-stats.ts'
 
 async function frameOf(
     declarations: string,

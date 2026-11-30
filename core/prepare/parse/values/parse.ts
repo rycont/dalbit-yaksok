@@ -24,6 +24,7 @@ import { listStarter } from './rules/list'
 import { dictStarter } from './rules/dict'
 import { notStarter, operatorCompounds } from './rules/operator'
 import { indexCompound } from './rules/index'
+import { PARSE_STATS } from './parse-stats.ts'
 import { mentionStarter } from './rules/mention'
 import { splitIdentifierToken } from './split-identifiers'
 
@@ -54,7 +55,9 @@ function parserValueMatches(
 }
 
 interface SeekableSlot {
+    key: SlotKey
     slot: Slot
+    definedScope: Scope
 }
 
 // 같은 문장 안에서 같은 토큰 흐름은 같은 후보 목록을 가진다. 슬롯 시도마다
@@ -76,7 +79,6 @@ interface MemoEntry {
 type ParseMemo = Map<string, MemoEntry>
 
 // 테스트·계측용: 메모 버퍼에 실제로 생산되어 담긴 후보 수.
-export const PARSE_STATS = { produced: 0 }
 
 const SLOT_IDS = new WeakMap<Slot, number>()
 let nextSlotId = 1
@@ -112,10 +114,8 @@ export function* parseValue(
     // 패턴이 있는 슬롯만 수집한다. 패턴이 긴(구체적인) 슬롯부터 맞춰 본다.
     const seekableSlots = scope
         .enumerateSlots()
-        .filter(
-            ([, slot]) => slot.pattern !== null && slot[Buildable] != null,
-        )
-        .map(([, slot]) => ({ slot }))
+        .filter(([, slot]) => slot.pattern !== null)
+        .map(([key, slot, definedScope]) => ({ key, slot, definedScope }))
         .toArray()
         .toSorted((a, b) => b.slot.pattern!.length - a.slot.pattern!.length)
 
@@ -241,9 +241,13 @@ function* parseValueWithSlotsInner(
     // 맞은 슬롯이 있을 때만 날것의 식별자 후보를 생략한다(모호한 후보를
     // 금지하지 않기 위함이다).
     let claimedAsReference = false
+    // 같은 이름은 안쪽 슬롯이 바깥을 가린다. 슬롯 열거 순서(안쪽 우선)를
+    // 유지하며, 맞은 이름의 바깥 슬롯 후보는 내보내지 않는다.
+    const shadowedNames = new Set<string>()
 
-    for (const { slot } of orderedSlots) {
+    for (const { key, slot, definedScope } of orderedSlots) {
         if (bannedSlot.has(slot)) continue
+        if (slot.name !== null && shadowedNames.has(slot.name)) continue
 
         // 정적 부분이 토큰 흐름에 아예 없으면 맞을 수 없다. 식별자 토큰의
         // 접미사(쪼개기 후보)까지 확인하고, 없으면 인자 파싱을 시도하지
@@ -290,11 +294,17 @@ function* parseValueWithSlotsInner(
 
         let matched = false
 
+        // Buildable이 없는 패턴 슬롯은 이름 참조로 만든다. 확장이 빌더를
+        // 달지 않은 슬롯도 조용히 빠지지 않고 기존 참조 탐색과 같이 읽힌다.
+        const build =
+            slot[Buildable] ??
+            (() => new Identifier(definedScope, key, tokens[0].value, []))
+
         for (const [valueMap, leftTokens] of valueCandidates) {
             matched = true
 
             const consumed = tokens.slice(0, tokens.length - leftTokens.length)
-            const evaluable = slot[Buildable]!(valueMap)
+            const evaluable = build(valueMap)
             // 소비된 토큰은 맞춤 시점의 정보라 빌더 밖에서 채운다.
             evaluable.tokens = consumed
 
@@ -302,8 +312,13 @@ function* parseValueWithSlotsInner(
             yield [evaluable, leftTokens]
         }
 
-        if (matched && slot.pattern![0] instanceof Set) {
-            claimedAsReference = true
+        if (matched) {
+            if (slot.pattern![0] instanceof Set) {
+                claimedAsReference = true
+            }
+            if (slot.name !== null) {
+                shadowedNames.add(slot.name)
+            }
         }
     }
 
@@ -330,10 +345,11 @@ function* parseValueWithSlotsInner(
         tokens[0]?.type === TOKEN_TYPE.IDENTIFIER &&
         !tokens[0].value.startsWith('@')
     ) {
-        yield [
-            new Identifier(scope, null, tokens[0].value, [tokens[0]]),
-            tokens.slice(1),
-        ]
+        const identifier = new Identifier(scope, null, tokens[0].value, [
+            tokens[0],
+        ])
+        yield* parseCompounds(scope, identifier, tokens.slice(1), parse)
+        yield [identifier, tokens.slice(1)]
     }
 }
 

@@ -214,10 +214,7 @@ export const RULES: {
         starter: /[a-zA-Z_가-힣ㄱ-ㅎ@]/,
         parse: (code, index) => {
             let i = index
-            if (
-                code[i] === '@' &&
-                code[i + 1]?.match(IDENTIFIER_STARTER_REGEX)
-            ) {
+            if (code[i] === '@' && code[i + 1]?.match(IDENTIFIER_REGEX)) {
                 i += 2
             } else if (code[i]?.match(IDENTIFIER_STARTER_REGEX)) {
                 i++
