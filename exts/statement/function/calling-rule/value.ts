@@ -1,14 +1,14 @@
 import { TOKEN_TYPE } from '@dalbit-yaksok/core'
 import type {
-    CompoundValueParser,
-    StarterValueParser,
+    ComposingTokenParser,
+    StartingTokenParser,
     ValueCapability,
 } from '@dalbit-yaksok/core'
 import { enumerateCallableSlots, matchCallPattern } from './match.ts'
 
 // 정적 부분으로 시작하는 호출 패턴은 여기서 진입한다. 인자로 시작하는
 // 패턴은 아래 compound가 앞의 값을 첫 인자로 삼아 이어붙인다.
-export const callStarter: StarterValueParser = {
+export const callStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
     *parse(tokens, scope) {
         for (const slot of enumerateCallableSlots(scope)) {
@@ -36,7 +36,7 @@ const CONTINUATION_TOKEN_TYPES: TOKEN_TYPE[] = [
 
 function createCallContinuationCompound(
     tokenType: TOKEN_TYPE,
-): CompoundValueParser {
+): ComposingTokenParser {
     return {
         tokenType,
         *parse(node, tokens, scope) {
@@ -55,7 +55,7 @@ function createCallContinuationCompound(
     }
 }
 
-export const callContinuationCompounds: CompoundValueParser[] =
+export const callContinuationCompounds: ComposingTokenParser[] =
     CONTINUATION_TOKEN_TYPES.map(createCallContinuationCompound)
 
 export const functionValueCapability: ValueCapability = {

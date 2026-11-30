@@ -4,9 +4,9 @@ import {
     IndexFetch,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
-import { CompoundValueParser } from '../rule'
+import { ComposingTokenParser } from '../rule'
 
-export const indexCompound: CompoundValueParser = {
+export const indexCompound: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_BRACKET,
     *parse(node, tokens, scope, parse) {
         let yielded = false

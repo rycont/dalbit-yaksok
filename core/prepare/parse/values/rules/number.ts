@@ -1,7 +1,7 @@
 import { NumberLiteral, TOKEN_TYPE } from '@dalbit-yaksok/core'
-import { StarterValueParser } from '../rule'
+import { StartingTokenParser } from '../rule'
 
-export const numberStarter: StarterValueParser = {
+export const numberStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.NUMBER,
     *parse(tokens) {
         yield [

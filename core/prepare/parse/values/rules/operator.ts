@@ -27,7 +27,7 @@ import {
     TypeCastTarget,
     TypeOf,
 } from '@dalbit-yaksok/core'
-import { CompoundValueParser, StarterValueParser } from '../rule'
+import { ComposingTokenParser, StartingTokenParser } from '../rule'
 import { parseValue } from '../parse'
 
 type OperatorClass = new (scope: Scope, tokens: Token[]) => Operator
@@ -72,7 +72,7 @@ function createOperatorCompound(
     tokenType: TOKEN_TYPE,
     sign: string | string[],
     OperatorNode: OperatorClass,
-): CompoundValueParser {
+): ComposingTokenParser {
     return {
         tokenType,
         value: sign,
@@ -92,7 +92,7 @@ const TYPECAST_KEYWORDS: { keywords: string[]; target: TypeCastTarget }[] = [
     { keywords: ['참거짓으로', '불리언으로'], target: '참거짓' },
 ]
 
-const typecastCompound: CompoundValueParser = {
+const typecastCompound: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
     value: ['을', '를'],
     *parse(node, tokens, _scope) {
@@ -135,7 +135,7 @@ const typecastCompound: CompoundValueParser = {
     },
 }
 
-const typeOfCompound: CompoundValueParser = {
+const typeOfCompound: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
     value: '의',
     *parse(node, tokens) {
@@ -155,7 +155,7 @@ const typeOfCompound: CompoundValueParser = {
 
 // `아니다`는 오른쪽 피연산자가 없는 후위 단항 연산자다. 앞의 값이
 // 수식이면 그 항 나열 뒤에 붙이고, 결합은 Formula가 우선순위로 정한다.
-const notCompound: CompoundValueParser = {
+const notCompound: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
     value: '아니다',
     *parse(node, tokens, scope) {
@@ -175,7 +175,7 @@ const notCompound: CompoundValueParser = {
 
 // `!` tokenizes as UNKNOWN. The operand is parsed with the full value
 // parser, so every operand candidate becomes a Not candidate, longest first.
-export const notStarter: StarterValueParser = {
+export const notStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.UNKNOWN,
     value: '!',
     *parse(tokens, scope) {
@@ -191,7 +191,7 @@ export const notStarter: StarterValueParser = {
     },
 }
 
-export const operatorCompounds: CompoundValueParser[] = [
+export const operatorCompounds: ComposingTokenParser[] = [
     ...Object.entries(OPERATOR_CLASSES).map(([sign, OperatorNode]) =>
         createOperatorCompound(TOKEN_TYPE.OPERATOR, sign, OperatorNode),
     ),

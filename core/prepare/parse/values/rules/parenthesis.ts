@@ -6,7 +6,7 @@ import {
     TupleLiteral,
     ValueWithParenthesis,
 } from '@dalbit-yaksok/core'
-import { StarterValueParser, ValueParseResult } from '../rule'
+import { StartingTokenParser, ValueParseResult } from '../rule'
 
 function skipSeparators(tokens: Token[]): Token[] {
     let index = 0
@@ -18,7 +18,7 @@ function skipSeparators(tokens: Token[]): Token[] {
     return tokens.slice(index)
 }
 
-export const parenthesisStarter: StarterValueParser = {
+export const parenthesisStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_PARENTHESIS,
     *parse(tokens, scope, parse) {
         const body = skipSeparators(tokens.slice(1))

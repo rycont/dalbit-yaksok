@@ -6,7 +6,7 @@ import {
     Token,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
-import { StarterValueParser, ValueParseResult } from '../rule'
+import { StartingTokenParser, ValueParseResult } from '../rule'
 
 const escapeMap: Record<string, string> = {
     n: '\n',
@@ -26,7 +26,7 @@ type StringPart = StringStaticPart | Evaluable | Expression
 function createStringStarter(
     quoteType: TOKEN_TYPE,
     quote: string,
-): StarterValueParser {
+): StartingTokenParser {
     return {
         tokenType: quoteType,
         *parse(tokens, scope, parse) {
@@ -95,7 +95,7 @@ function createStringStarter(
     }
 }
 
-export const stringStarters: StarterValueParser[] = [
+export const stringStarters: StartingTokenParser[] = [
     createStringStarter(TOKEN_TYPE.DOUBLE_QUOTE, '"'),
     createStringStarter(TOKEN_TYPE.SINGLE_QUOTE, "'"),
 ]

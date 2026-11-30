@@ -2,8 +2,8 @@ import type {
     ValueType,
     RDRule,
     RunFrame,
-    StarterValueParser,
-    CompoundValueParser,
+    StartingTokenParser,
+    ComposingTokenParser,
 } from '@dalbit-yaksok/core'
 
 export enum CapabilityType {
@@ -34,8 +34,8 @@ export interface FFICapability {
 export type StatementCapability = RDRule[]
 
 export interface ValueCapability {
-    starters?: StarterValueParser[]
-    compounds?: CompoundValueParser[]
+    starters?: StartingTokenParser[]
+    compounds?: ComposingTokenParser[]
 }
 
 export type FileCapability = {

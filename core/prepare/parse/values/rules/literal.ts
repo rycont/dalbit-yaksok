@@ -5,12 +5,12 @@ import {
     Token,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
-import { StarterValueParser } from '../rule'
+import { StartingTokenParser } from '../rule'
 
 function createLiteralStarter(
     value: string | string[],
     factory: (tokens: Token[]) => Evaluable,
-): StarterValueParser {
+): StartingTokenParser {
     return {
         tokenType: TOKEN_TYPE.IDENTIFIER,
         value,
@@ -20,7 +20,7 @@ function createLiteralStarter(
     }
 }
 
-export const literalStarters: StarterValueParser[] = [
+export const literalStarters: StartingTokenParser[] = [
     createLiteralStarter(
         ['참', '맞음'],
         (tokens) => new BooleanLiteral(true, tokens),

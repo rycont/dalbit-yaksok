@@ -5,7 +5,7 @@ import {
     Token,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
-import { StarterValueParser, ValueParseResult } from '../rule'
+import { StartingTokenParser, ValueParseResult } from '../rule'
 
 function skipSeparators(tokens: Token[]): Token[] {
     let index = 0
@@ -17,7 +17,7 @@ function skipSeparators(tokens: Token[]): Token[] {
     return tokens.slice(index)
 }
 
-export const listStarter: StarterValueParser = {
+export const listStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_BRACKET,
     *parse(tokens, scope, parse) {
         let yielded = false

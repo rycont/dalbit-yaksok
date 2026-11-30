@@ -23,13 +23,13 @@ import {
     TOKEN_TYPE,
     YaksokError,
 } from '@dalbit-yaksok/core'
-import { StarterValueParser } from '../rule'
+import { StartingTokenParser } from '../rule'
 
 // '@파일이름' 멘션을 파싱한다. 모듈은 전역 스코프에 등록된 모듈 슬롯으로
 // 찾고, 멘션 뒤의 코드는 모듈의 루트 스코프가 가진 선언과 호출한 쪽
 // 스코프를 모두 볼 수 있는 합성 스코프에서 맞춘다. 인자가 호출한 쪽
 // 스코프에서 평가되어야 하기 때문이다.
-export const mentionStarter: StarterValueParser = {
+export const mentionStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.MENTION,
     *parse(tokens, scope) {
         const mentionToken = tokens[0]

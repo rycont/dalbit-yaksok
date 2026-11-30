@@ -1,9 +1,9 @@
 import { Identifier, TOKEN_TYPE } from '@dalbit-yaksok/core'
 import { matchSlotPattern } from '../match-pattern'
-import { StarterValueParser } from '../rule'
+import { StartingTokenParser } from '../rule'
 import { splitIdentifierToken } from '../split-identifiers'
 
-export const identifierStarter: StarterValueParser = {
+export const identifierStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
     *parse(tokens, scope) {
         const token = tokens[0]

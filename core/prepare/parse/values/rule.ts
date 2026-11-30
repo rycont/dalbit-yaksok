@@ -1,12 +1,12 @@
 import { Evaluable, Scope, Token, TOKEN_TYPE } from '@dalbit-yaksok/core'
 
-export type ValueParseCandidate = [Evaluable, Token[]]
+export type ValueParseCandidate = [Evaluable[], Token[]]
 export type ValueParseResult = Generator<ValueParseCandidate, void, unknown>
 export type NestedValueParser = (tokens: Token[]) => ValueParseResult
 
-export interface StarterValueParser {
+export interface StartingTokenParser {
     tokenType: TOKEN_TYPE
-    value?: string | string[]
+    value?: Set<string>
     parse: (
         tokens: Token[],
         scope: Scope,
@@ -14,32 +14,13 @@ export interface StarterValueParser {
     ) => ValueParseResult
 }
 
-export interface CompoundValueParser {
+export interface ComposingTokenParser {
     tokenType: TOKEN_TYPE
-    value?: string | string[]
+    value?: Set<string>
     parse: (
-        node: Evaluable,
+        nodes: Evaluable[],
         tokens: Token[],
         scope: Scope,
         parse: NestedValueParser,
     ) => ValueParseResult
-}
-
-export function parserMatchesToken(
-    parser: { tokenType: TOKEN_TYPE; value?: string | string[] },
-    token: Token,
-): boolean {
-    if (parser.tokenType !== token.type) {
-        return false
-    }
-
-    if (parser.value === undefined) {
-        return true
-    }
-
-    if (Array.isArray(parser.value)) {
-        return parser.value.includes(token.value)
-    }
-
-    return parser.value === token.value
 }
