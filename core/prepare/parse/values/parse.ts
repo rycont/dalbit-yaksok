@@ -1,4 +1,7 @@
 import {
+    isModuleSlot,
+    StatementCaller,
+    FileForRunNotExistError,
     Buildable,
     Evaluable,
     Identifier,
@@ -25,16 +28,18 @@ import { dictStarter } from './rules/dict'
 import { notStarter, operatorCompounds } from './rules/operator'
 import { indexCompound } from './rules/index'
 import { PARSE_STATS } from './parse-stats.ts'
-import { mentionStarter } from './rules/mention'
+import {
+    UnknownMentionTarget,
+    createMentionedStatementFactory,
+    matchesBlockCallHead,
+} from './rules/mention'
 import { splitIdentifierToken } from './split-identifiers'
 
 export * from './rule'
 
 const starters: StartingTokenParser[] = [
-    // 식별자를 위한 파서는 없다. 이름 있는 모든 슬롯이 패턴으로 발견된다.
-    // 멘션(@모듈)은 뒤 코드를 모듈 스코프와 함께 맞춰야 하므로 아직 별도
-    // 스타터를 유지한다.
-    mentionStarter,
+    // 식별자와 멘션을 위한 별도 파서는 없다. 이름 있는 모든 슬롯이 패턴으로
+    // 발견되고, 멘션의 문장 수준 경로는 모듈 슬롯이 만든다.
     numberStarter,
     ...stringStarters,
     ...literalStarters,
@@ -292,6 +297,30 @@ function* parseValueWithSlotsInner(
             parseArgument,
         )
 
+        // 모듈 슬롯의 블록 호출 머리(들여쓰기 블록으로 인자를 받는 호출)는
+        // 문장 수준 후보로 먼저 내보낸다. 값 후보보다 블록 호출이 우선한다.
+        if (
+            isModuleSlot(slot) &&
+            firstToken &&
+            firstToken.type === TOKEN_TYPE.IDENTIFIER &&
+            slot.pattern![0] instanceof Set &&
+            (slot.pattern![0] as Set<string>).has(firstToken.value) &&
+            matchesBlockCallHead(tokens.slice(1), slot.moduleScope)
+        ) {
+            yield [
+                new StatementCaller(
+                    scope,
+                    createMentionedStatementFactory(
+                        slot.moduleScope,
+                        slot.argScope!(scope),
+                        key,
+                    ),
+                    tokens,
+                ),
+                [],
+            ]
+        }
+
         let matched = false
 
         // Buildable이 없는 패턴 슬롯은 이름 참조로 만든다. 확장이 빌더를
@@ -340,11 +369,25 @@ function* parseValueWithSlotsInner(
     // 어떤 슬롯도 이 토큰에서 정적 부분으로 시작해 실제로 맞지 않았다면
     // 날것의 식별자 후보를 남긴다. 선언되지 않은 이름도 후보로 보존해
     // 모호성을 잃지 않는다.
-    if (
-        !claimedAsReference &&
-        tokens[0]?.type === TOKEN_TYPE.IDENTIFIER &&
-        !tokens[0].value.startsWith('@')
-    ) {
+    if (!claimedAsReference && tokens[0]?.type === TOKEN_TYPE.IDENTIFIER) {
+        // 어떤 모듈 슬롯과도 맞지 않은 멘션은 등록된 파일이 없다는 오류
+        // 노드를 남긴다.
+        if (tokens[0].value.startsWith('@')) {
+            const instance = new UnknownMentionTarget([tokens[0]])
+            instance.parsingErrors = [
+                new FileForRunNotExistError({
+                    resource: {
+                        fileName: tokens[0].value.slice(1),
+                        files: Object.keys(scope.session.files),
+                    },
+                    scope,
+                    node: instance,
+                }),
+            ]
+            yield [instance, tokens.slice(1)]
+            return
+        }
+
         const identifier = new Identifier(scope, null, tokens[0].value, [
             tokens[0],
         ])

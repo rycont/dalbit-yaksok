@@ -23,95 +23,15 @@ import {
     TOKEN_TYPE,
     YaksokError,
 } from '@dalbit-yaksok/core'
-import { StartingTokenParser } from '../rule'
 
 // '@파일이름' 멘션을 파싱한다. 모듈은 전역 스코프에 등록된 모듈 슬롯으로
 // 찾고, 멘션 뒤의 코드는 모듈의 루트 스코프가 가진 선언과 호출한 쪽
 // 스코프를 모두 볼 수 있는 합성 스코프에서 맞춘다. 인자가 호출한 쪽
 // 스코프에서 평가되어야 하기 때문이다.
-export const mentionStarter: StartingTokenParser = {
-    tokenType: TOKEN_TYPE.IDENTIFIER,
-    *parse(tokens, scope) {
-        const mentionToken = tokens[0]
-
-        if (!mentionToken.value.startsWith('@')) {
-            return
-        }
-
-        // 모듈 슬롯을 찾는다. 값으로 읽히는 멘션(`@수학 파이`)은 모듈
-        // 슬롯의 패턴 탐색이 만들고, 여기서는 블록 호출 머리와 못 찾은
-        // 경우만 다룬다.
-        let slotKey: SlotKey | null = null
-        let slot: Slot | undefined
-
-        for (const [key, candidate] of scope.enumerateSlots()) {
-            if (!isModuleSlot(candidate)) {
-                continue
-            }
-
-            const first = candidate.pattern?.[0]
-
-            if (first instanceof Set && first.has(mentionToken.value)) {
-                slotKey = key
-                slot = candidate
-                break
-            }
-        }
-
-        if (slotKey === null || !slot || !isModuleSlot(slot)) {
-            const instance = new UnknownMentionTarget([mentionToken])
-
-            instance.parsingErrors = [
-                new FileForRunNotExistError({
-                    resource: {
-                        fileName: mentionToken.value.slice(1),
-                        files: Object.keys(scope.session.files),
-                    },
-                    scope,
-                    node: instance,
-                }),
-            ]
-
-            yield [instance, tokens.slice(1)]
-            return
-        }
-
-        const rest = tokens.slice(1)
-
-        if (rest.length === 0) {
-            return
-        }
-
-        const moduleScope = slot.moduleScope
-
-        const mergedScope = new Scope({ parent: scope })
-        mergedScope.slots = new Map(moduleScope.slots)
-
-        // 정적 부분만으로 이뤄진 호출 머리(들여쓰기 블록으로 인자를 받는
-        // 호출)이면 문장 수준 연결을 먼저 내보낸다. 값으로도 읽히는 같은
-        // 토큰보다 블록 호출이 우선한다.
-        if (matchesBlockCallHead(rest, moduleScope)) {
-            yield [
-                new StatementCaller(
-                    scope,
-                    createMentionedStatementFactory(
-                        moduleScope,
-                        mergedScope,
-                        slotKey,
-                    ),
-                    tokens,
-                ),
-                [],
-            ]
-        }
-
-    },
-}
-
 // 모듈 스코프의 callable 슬롯 가운데 마지막 인자 부분을 제외한 정적 머리가
 // rest 토큰과 정확히 맞는 것이 있는지 본다. 슬롯 패턴의 모양(Slot 계약)만
 // 사용하므로 함수 확장의 내부 규칙에는 의존하지 않는다.
-function matchesBlockCallHead(rest: Token[], moduleScope: Scope): boolean {
+export function matchesBlockCallHead(rest: Token[], moduleScope: Scope): boolean {
     for (const current of moduleScope.enumerateParent()) {
         for (const slot of current.slots.values()) {
             const pattern = slot.pattern
@@ -176,7 +96,7 @@ function matchesBlockCallHead(rest: Token[], moduleScope: Scope): boolean {
 
 // 멘션 토큰을 떼어낸 첫 줄과 그 뒤 줄들을 모듈 스코프의 문장 규칙에 맞춘다.
 // 들여쓰기 블록으로 인자를 받는 호출이 여기서 실제 블록을 소비한다.
-function createMentionedStatementFactory(
+export function createMentionedStatementFactory(
     moduleScope: Scope,
     mergedScope: Scope,
     slotKey: SlotKey,
@@ -278,7 +198,7 @@ function wrapWithModuleFrame(
 // 멘션한 모듈을 찾지 못했을 때 그 자리에 놓이는 노드다. 검증 시 오류를
 // 그대로 내보내고, 다른 후보와 함께 부분 후보로 모일 수 있게 파싱 오류도
 // 가진다.
-class UnknownMentionTarget extends Evaluable {
+export class UnknownMentionTarget extends Evaluable {
     constructor(public override tokens: Token[]) {
         super()
     }
