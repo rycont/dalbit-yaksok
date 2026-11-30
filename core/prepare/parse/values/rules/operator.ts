@@ -28,7 +28,6 @@ import {
     TypeOf,
 } from '@dalbit-yaksok/core'
 import { ComposingTokenParser, StartingTokenParser } from '../rule'
-import { parseValue } from '../parse'
 
 type OperatorClass = new (scope: Scope, tokens: Token[]) => Operator
 
@@ -75,11 +74,11 @@ function createOperatorCompound(
 ): ComposingTokenParser {
     return {
         tokenType,
-        value: sign,
-        *parse(node, tokens, scope) {
+        value: Array.isArray(sign) ? new Set(sign) : new Set([sign]),
+        *parse(node, tokens, scope, parse) {
             const operator = new OperatorNode(scope, [tokens[0]])
 
-            for (const [operand, rest] of parseValue(tokens.slice(1), scope)) {
+            for (const [operand, rest] of parse(tokens.slice(1))) {
                 yield [extendFormula(scope, node, operator, operand), rest]
             }
         },
@@ -94,7 +93,7 @@ const TYPECAST_KEYWORDS: { keywords: string[]; target: TypeCastTarget }[] = [
 
 const typecastCompound: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
-    value: ['을', '를'],
+    value: new Set(['을', '를']),
     *parse(node, tokens, _scope) {
         for (const { keywords, target } of TYPECAST_KEYWORDS) {
             for (const keyword of keywords) {
@@ -137,7 +136,7 @@ const typecastCompound: ComposingTokenParser = {
 
 const typeOfCompound: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
-    value: '의',
+    value: new Set(['의']),
     *parse(node, tokens) {
         if (
             tokens[1]?.type === TOKEN_TYPE.IDENTIFIER &&
@@ -157,7 +156,7 @@ const typeOfCompound: ComposingTokenParser = {
 // 수식이면 그 항 나열 뒤에 붙이고, 결합은 Formula가 우선순위로 정한다.
 const notCompound: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
-    value: '아니다',
+    value: new Set(['아니다']),
     *parse(node, tokens, scope) {
         const operator = new NotOperator(scope, [tokens[0]])
         const terms = node instanceof Formula ? node.subnode : [node]
@@ -177,9 +176,9 @@ const notCompound: ComposingTokenParser = {
 // parser, so every operand candidate becomes a Not candidate, longest first.
 export const notStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.UNKNOWN,
-    value: '!',
-    *parse(tokens, scope) {
-        for (const [operand, rest] of parseValue(tokens.slice(1), scope)) {
+    value: new Set(['!']),
+    *parse(tokens, _scope, parse) {
+        for (const [operand, rest] of parse(tokens.slice(1))) {
             yield [
                 new NotExpression(
                     operand,

@@ -1,7 +1,9 @@
 import {
     AlreadyDefinedFunctionError,
+    Buildable,
     CapabilityType,
     MissingStatementBody,
+    Node,
     Scope,
     TOKEN_TYPE,
     UnexpectedTokenError,
@@ -24,6 +26,7 @@ import {
     createFunctionSlot,
     createParameterSlot,
 } from './slot.ts'
+import { attachReferenceBuilder } from '../variable/slot.ts'
 
 export * from './error/no-static.ts'
 export * from './error/missing-required.ts'
@@ -135,10 +138,13 @@ const functionGrammer: RDRule = {
         })
 
         const parameterSlots = new Map(
-            header.signature.parameterScheme.map((p) => [
-                p,
-                subscope.addSlot(createParameterSlot(p.name)),
-            ]),
+            header.signature.parameterScheme.map((p) => {
+                const slot = createParameterSlot(p.name)
+                const key = subscope.addSlot(slot)
+                attachReferenceBuilder(slot, subscope, key, p.name)
+
+                return [p, key]
+            }),
         )
 
         const runnableSlot = createFunctionSlot(header.signature.functionName)
@@ -187,6 +193,20 @@ const functionGrammer: RDRule = {
                 invokingArgumentsFactory(matchedNodes),
                 tokens,
             )
+        }
+
+        // 슬롯 탐색기가 패턴을 맞추면 이 빌더가 호출 노드를 만든다.
+        // 인자 자리에는 맞춰진 값이 들어오고, 정적 이름 자리는 팩토리가
+        // 읽지 않으므로 빈 더미로 채운다. 스코프와 키는 등록 시점의 클로저가
+        // 담고, 소비된 토큰은 탐색기가 만든 뒤 노드에 채운다.
+        runnableSlot[Buildable] = (valueMap) => {
+            const matchedNodes = runnableSlot.pattern!.map((unit) =>
+                typeof unit === 'symbol'
+                    ? (valueMap?.get(unit) as Node)
+                    : ({ tokens: [] } as unknown as Node),
+            )
+
+            return runnableSlot.invoke!(scope, matchedNodes, [])
         }
 
         const callingRules = createCallingRules(

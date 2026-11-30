@@ -4,12 +4,11 @@ import {
     Node,
     Scope,
     Slot,
+    SlotPattern,
     Token,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
 import { parseValue } from './parse'
-
-export type SlotPattern = NonNullable<Slot['pattern']>
 
 // Slot.pattern을 재귀적으로 따라가며 인자 후보를 맞춘다. 인자 자리는 값
 // 파서가보내는 모든 후보를 시도하고, 정적 부분은 해당 식별자 토큰과
@@ -63,7 +62,7 @@ export function* matchSlotPattern(
             return
         }
 
-        for (const [argument, argumentRest] of parseValue(rest, scope)) {
+        for (const [argument, argumentRest] of parseValue(scope, rest)) {
             // 토큰을 하나도 소비하지 않은 후보는 무한 재귀를 막기 위해
             // 건너뛴다. 식별자 분리는 토큰 하나를 둘로 나누므로 수는
             // 그대로지만 진전한 후보다.

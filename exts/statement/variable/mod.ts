@@ -15,7 +15,7 @@ import {
 import { j } from '@dalbit-yaksok/pattern'
 import { SetVariable } from './node'
 import { SetToIndex } from './set-index-node'
-import { createVariableSlot } from './slot'
+import { attachReferenceBuilder, createVariableSlot } from './slot'
 
 const pattern = j
     .type<Token[]>()
@@ -102,6 +102,12 @@ const extension: Extension = {
                             )
 
                             slotKey = scope.addSlot(newSlot)
+                            attachReferenceBuilder(
+                                newSlot,
+                                scope,
+                                slotKey,
+                                nameExtraction.name,
+                            )
                         }
 
                         const declaredScope = foundScope ?? scope

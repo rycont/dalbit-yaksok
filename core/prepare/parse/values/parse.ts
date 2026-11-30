@@ -1,5 +1,7 @@
 import {
+    Buildable,
     Evaluable,
+    Identifier,
     Scope,
     Slot,
     SlotKey,
@@ -16,22 +18,24 @@ import {
 import { numberStarter } from './rules/number'
 import { stringStarters } from './rules/string'
 import { literalStarters } from './rules/literal'
-import { identifierStarter } from './rules/identifier'
 import { parenthesisStarter } from './rules/parenthesis'
 import { listStarter } from './rules/list'
 import { dictStarter } from './rules/dict'
 import { notStarter, operatorCompounds } from './rules/operator'
 import { indexCompound } from './rules/index'
 import { mentionStarter } from './rules/mention'
+import { splitIdentifierToken } from './split-identifiers'
 
 export * from './rule'
 
 const starters: StartingTokenParser[] = [
+    // 식별자를 위한 파서는 없다. 이름 있는 모든 슬롯이 패턴으로 발견된다.
+    // 멘션(@모듈)은 뒤 코드를 모듈 스코프와 함께 맞춰야 하므로 아직 별도
+    // 스타터를 유지한다.
     mentionStarter,
     numberStarter,
     ...stringStarters,
     ...literalStarters,
-    identifierStarter,
     parenthesisStarter,
     listStarter,
     dictStarter,
@@ -40,52 +44,134 @@ const starters: StartingTokenParser[] = [
 
 const composers: ComposingTokenParser[] = [indexCompound, ...operatorCompounds]
 
-export function* parseValue(scope: Scope, tokens: Token[]) {
-    const buildableSlots = scope
-        .enumerateParent()
-        .flatMap((s) => s.slots.values())
-        .filter((s) => s.pattern && isBuildable(s))
-        .toArray()
-        .toSorted((a, b) => b.pattern.length - a.pattern.length)
+function parserValueMatches(
+    candidate: Set<string> | undefined,
+    value: string,
+): boolean {
+    if (!candidate) return true
+    return candidate.has(value)
+}
 
-    yield* parseValueWithSlots(tokens, buildableSlots, new Set())
+interface SeekableSlot {
+    slot: Slot
+}
+
+export function* parseValue(scope: Scope, tokens: Token[]): ValueParseResult {
+    // 패턴이 있는 슬롯만 수집한다. 패턴이 긴(구체적인) 슬롯부터 맞춰 본다.
+    const seekableSlots = scope
+        .enumerateSlots()
+        .filter(
+            ([, slot]) => slot.pattern !== null && slot[Buildable] != null,
+        )
+        .map(([, slot]) => ({ slot }))
+        .toArray()
+        .toSorted((a, b) => b.slot.pattern!.length - a.slot.pattern!.length)
+
+    yield* parseValueWithSlots(scope, tokens, seekableSlots, new Set())
 }
 
 function* parseValueWithSlots(
+    scope: Scope,
     tokens: Token[],
-    slots: Slot[],
+    slots: SeekableSlot[],
     bannedSlot: Set<Slot>,
 ): ValueParseResult {
-    for (const slot of slots) {
-        if (bannedSlot.has(slot)) {
-            continue
-        }
+    // 인자·피연산자 파싱용 콜백. 재진입 금지는 파서에 들어올 때마다
+    // 초기화한다.
+    const parse = (parsingTokens: Token[]): ValueParseResult =>
+        parseValueWithSlots(scope, parsingTokens, slots, new Set())
+
+    // 값 자체(리터럴·멘션)와 그 결합을 먼저 제안한다. 수식 결합이 있는
+    // 입력(1 + 2 두배)에서 수식 전체가 먼저 선택되고, 슬롯이 전부를
+    // 삼켜버리는 후보도 막힌다.
+    yield* parseEvaluable(scope, tokens, parse)
+
+    // 정적 부분으로 시작하는 패턴이 이 토큰에서 실제로 맞았는지 추적한다.
+    // 맞은 슬롯이 있을 때만 날것의 식별자 후보를 생략한다(모호한 후보를
+    // 금지하지 않기 위함이다).
+    let claimedAsReference = false
+
+    for (const { slot } of slots) {
+        if (bannedSlot.has(slot)) continue
+
+        // 정적 부분이 토큰 흐름에 아예 없으면 맞을 수 없다. 식별자 토큰의
+        // 접미사(쪼개기 후보)까지 확인하고, 없으면 인자 파싱을 시도하지
+        // 않는다.
+        const staticsPresent = slot.pattern!.every((unit) => {
+            if (typeof unit === 'symbol') return true
+
+            return tokens.some(
+                (token) =>
+                    token.type === TOKEN_TYPE.IDENTIFIER &&
+                    [...unit].some(
+                        (name) =>
+                            token.value === name ||
+                            token.value.endsWith(name),
+                    ),
+            )
+        })
+
+        if (!staticsPresent) continue
 
         const valueCandidates = parseTokensFromPattern(
             tokens,
-            slot.pattern,
+            slot.pattern!,
             0,
-            (parsingTokens, patternIndex) => {
-                const newBannedSlot =
+            (parsingTokens, patternIndex) =>
+                parseValueWithSlots(
+                    scope,
+                    parsingTokens,
+                    slots,
+                    // 슬롯을 그 슬롯의 첫 인자에서 다시 맞추려 할 때만 금지해
+                    // 무한 재귀를 막는다. 중첩 인자에서는 새로 맞출 수 있다.
                     patternIndex === 0
                         ? new Set([...bannedSlot, slot])
-                        : bannedSlot
-
-                return parseValueWithSlots(parsingTokens, slots, newBannedSlot)
-            },
+                        : bannedSlot,
+                ),
         )
 
-        for (const candidate of valueCandidates) {
-            const [valueMap, leftTokens] = candidate
+        let matched = false
 
-            const evaluable = slot[Buildable].build(valueMap)
+        for (const [valueMap, leftTokens] of valueCandidates) {
+            matched = true
+
+            const consumed = tokens.slice(0, tokens.length - leftTokens.length)
+            const evaluable = slot[Buildable]!(valueMap)
+            // 소비된 토큰은 맞춤 시점의 정보라 빌더 밖에서 채운다.
+            evaluable.tokens = consumed
+
+            yield* parseCompounds(scope, evaluable, leftTokens, parse)
             yield [evaluable, leftTokens]
+        }
+
+        if (matched && slot.pattern![0] instanceof Set) {
+            claimedAsReference = true
         }
     }
 
-    yield* parseEvaluable(tokens, (parsingTokens) =>
-        parseValueWithSlots(parsingTokens, slots, new Set()),
-    )
+    // 그대로는 어떤 슬롯과도 맞지 않는 식별자(`먹을_음식을`)는 조사 등
+    // 접미 정적 부분을 떼어 맞춰본다. 머리가 선언된 슬롯일 때만 쪼개며,
+    // 쪼갠 입력의 모든 후보가 이 위치의 후보가 된다.
+    if (tokens[0]?.type === TOKEN_TYPE.IDENTIFIER) {
+        for (const [head, suffix] of splitIdentifierToken(tokens[0], scope)) {
+            yield* parseValueWithSlots(
+                scope,
+                [head, suffix, ...tokens.slice(1)],
+                slots,
+                bannedSlot,
+            )
+        }
+    }
+
+    // 어떤 슬롯도 이 토큰에서 정적 부분으로 시작해 실제로 맞지 않았다면
+    // 날것의 식별자 후보를 남긴다. 선언되지 않은 이름도 후보로 보존해
+    // 모호성을 잃지 않는다.
+    if (!claimedAsReference && tokens[0]?.type === TOKEN_TYPE.IDENTIFIER) {
+        yield [
+            new Identifier(scope, null, tokens[0].value, [tokens[0]]),
+            tokens.slice(1),
+        ]
+    }
 }
 
 function* parseTokensFromPattern(
@@ -94,29 +180,35 @@ function* parseTokensFromPattern(
     patternIndex: number,
     parse: (tokens: Token[], patternIndex: number) => ValueParseResult,
 ): Generator<[Map<SlotKey, Evaluable>, Token[]]> {
-    if (tokens.length !== 0 || patternIndex === pattern.length) {
-        return [new Map(), tokens]
+    if (patternIndex === pattern.length) {
+        yield [new Map(), tokens]
+        return
+    }
+
+    if (tokens.length === 0) {
+        return
     }
 
     const firstToken = tokens[0]
     const firstUnit = pattern[patternIndex]
 
     if (typeof firstUnit === 'symbol') {
-        for (const candidate of parse(tokens, patternIndex)) {
-            const [parsedEvaluable, leftTokens] = candidate
-            for (const followingCandidate of parseTokensFromPattern(
-                leftTokens,
-                pattern,
-                patternIndex + 1,
-                parse,
-            )) {
-                const slotMap = new Map(
-                    [
-                        [firstUnit, parsedEvaluable] as [SlotKey, Evaluable],
-                    ].concat(followingCandidate[0].entries().toArray()),
+        {
+            for (const candidate of parse(tokens, patternIndex)) {
+                const [value, leftTokens] = candidate
+                const nextCandidates = parseTokensFromPattern(
+                    leftTokens,
+                    pattern,
+                    patternIndex + 1,
+                    parse,
                 )
 
-                yield [slotMap, followingCandidate[1]]
+                for (const [valueMap, nextLeftTokens] of nextCandidates) {
+                    const nextValueMap = new Map(valueMap)
+                    nextValueMap.set(firstUnit, value)
+
+                    yield [nextValueMap, nextLeftTokens]
+                }
             }
         }
     } else {
@@ -134,48 +226,44 @@ function* parseTokensFromPattern(
     }
 }
 
-function* parseEvaluable(
+export function* parseEvaluable(
+    scope: Scope,
     tokens: Token[],
     parse: NestedValueParser,
 ): ValueParseResult {
+    if (tokens.length === 0) return
+
     const startingToken = tokens[0]
 
-    for (const starter of starters.values()) {
-        if (starter.tokenType !== startingToken.type) {
-            continue
-        }
+    for (const starter of starters) {
+        if (starter.tokenType !== startingToken.type) continue
+        if (!parserValueMatches(starter.value, startingToken.value)) continue
 
-        if (starter.value && !starter.value.has(startingToken.value)) {
-            continue
-        }
-
-        const startingCandidates = starter.parse(tokens, parse)
-
-        for (const [parsedEvaluable, leftTokens] of startingCandidates) {
-            yield [parsedEvaluable, leftTokens]
-            yield* parseCompounds(parsedEvaluable, leftTokens, parse)
+        for (const candidate of starter.parse(tokens, scope, parse)) {
+            // 더 긴 결합 후보를 먼저 제안한다.
+            yield* parseCompounds(scope, candidate[0], candidate[1], parse)
+            yield candidate
         }
     }
 }
 
-function* parseCompounds(
+export function* parseCompounds(
+    scope: Scope,
     node: Evaluable,
     tokens: Token[],
     parse: NestedValueParser,
 ): ValueParseResult {
+    if (tokens.length === 0) return
+
     const startingToken = tokens[0]
 
-    for (const compound of composers.values()) {
-        if (compound.tokenType !== startingToken.type) {
-            continue
+    for (const compound of composers) {
+        if (compound.tokenType !== startingToken.type) continue
+        if (!parserValueMatches(compound.value, startingToken.value)) continue
+
+        for (const candidate of compound.parse(node, tokens, scope, parse)) {
+            yield* parseCompounds(scope, candidate[0], candidate[1], parse)
+            yield candidate
         }
-
-        if (compound.value && !compound.value.has(startingToken.value)) {
-            continue
-        }
-
-        const candidates = compound.parse(node, tokens, parse)
-
-        yield* candidates
     }
 }

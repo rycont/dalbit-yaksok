@@ -104,7 +104,7 @@ export const mentionStarter: StartingTokenParser = {
             ]
         }
 
-        for (const [node, leftTokens] of parseValue(rest, mergedScope)) {
+        for (const [node, leftTokens] of parseValue(mergedScope, rest)) {
             yield [
                 new Mention(
                     mentionToken.value.slice(1),

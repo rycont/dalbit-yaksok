@@ -95,7 +95,7 @@ function createStatement(
 
             const partialNodes: Evaluable[] = []
 
-            for (const [node, leftTokens] of parseValue(valueTokens, scope)) {
+            for (const [node, leftTokens] of parseValue(scope, valueTokens)) {
                 if (leftTokens.length === 0) {
                     return node
                 }

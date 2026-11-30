@@ -8,7 +8,7 @@ import {
 import { StartingTokenParser } from '../rule'
 
 function createLiteralStarter(
-    value: string | string[],
+    value: Set<string>,
     factory: (tokens: Token[]) => Evaluable,
 ): StartingTokenParser {
     return {
@@ -22,12 +22,12 @@ function createLiteralStarter(
 
 export const literalStarters: StartingTokenParser[] = [
     createLiteralStarter(
-        ['참', '맞음'],
+        new Set(['참', '맞음']),
         (tokens) => new BooleanLiteral(true, tokens),
     ),
     createLiteralStarter(
-        ['거짓', '아님'],
+        new Set(['거짓', '아님']),
         (tokens) => new BooleanLiteral(false, tokens),
     ),
-    createLiteralStarter('비어있음', (tokens) => new EmptyLiteral(tokens)),
+    createLiteralStarter(new Set(['비어있음']), (tokens) => new EmptyLiteral(tokens)),
 ]
