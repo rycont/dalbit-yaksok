@@ -1,6 +1,4 @@
 import {
-    isModuleSlot,
-    StatementCaller,
     FileForRunNotExistError,
     Buildable,
     Evaluable,
@@ -28,11 +26,7 @@ import { dictStarter } from './rules/dict'
 import { notStarter, operatorCompounds } from './rules/operator'
 import { indexCompound } from './rules/index'
 import { PARSE_STATS } from './parse-stats.ts'
-import {
-    UnknownMentionTarget,
-    createMentionedStatementFactory,
-    matchesBlockCallHead,
-} from './rules/mention'
+import { UnknownMentionTarget } from './rules/mention'
 import { splitIdentifierToken } from './split-identifiers'
 
 export * from './rule'
@@ -246,11 +240,30 @@ function* parseValueWithSlotsInner(
     // 맞은 슬롯이 있을 때만 날것의 식별자 후보를 생략한다(모호한 후보를
     // 금지하지 않기 위함이다).
     let claimedAsReference = false
+    // 첫 토큰을 패턴 머리로 주장하는 슬롯이 있는지 추적한다. 멘션처럼
+    // 뒤가 안 맞아도 이름 자체는 등록된 경우를 가리는 데 쓴다.
+    let nameClaimedBySlot = false
     // 같은 이름은 안쪽 슬롯이 바깥을 가린다. 슬롯 열거 순서(안쪽 우선)를
     // 유지하며, 맞은 이름의 바깥 슬롯 후보는 내보내지 않는다.
     const shadowedNames = new Set<string>()
 
     for (const { key, slot, definedScope } of orderedSlots) {
+        const headMatches =
+            firstToken !== undefined &&
+            firstToken.type === TOKEN_TYPE.IDENTIFIER &&
+            slot.pattern![0] instanceof Set &&
+            (slot.pattern![0] as Set<string>).has(firstToken.value)
+
+        if (headMatches) {
+            nameClaimedBySlot = true
+
+            // 문장 수준 블록 호출 후보는 슬롯이 능력으로 직접 제공한다.
+            const blockCall = slot.blockCallHead?.(scope, tokens)
+            if (blockCall) {
+                yield blockCall
+            }
+        }
+
         if (bannedSlot.has(slot)) continue
         if (slot.name !== null && shadowedNames.has(slot.name)) continue
 
@@ -296,30 +309,6 @@ function* parseValueWithSlotsInner(
             0,
             parseArgument,
         )
-
-        // 모듈 슬롯의 블록 호출 머리(들여쓰기 블록으로 인자를 받는 호출)는
-        // 문장 수준 후보로 먼저 내보낸다. 값 후보보다 블록 호출이 우선한다.
-        if (
-            isModuleSlot(slot) &&
-            firstToken &&
-            firstToken.type === TOKEN_TYPE.IDENTIFIER &&
-            slot.pattern![0] instanceof Set &&
-            (slot.pattern![0] as Set<string>).has(firstToken.value) &&
-            matchesBlockCallHead(tokens.slice(1), slot.moduleScope)
-        ) {
-            yield [
-                new StatementCaller(
-                    scope,
-                    createMentionedStatementFactory(
-                        slot.moduleScope,
-                        slot.argScope!(scope),
-                        key,
-                    ),
-                    tokens,
-                ),
-                [],
-            ]
-        }
 
         let matched = false
 
@@ -370,21 +359,23 @@ function* parseValueWithSlotsInner(
     // 날것의 식별자 후보를 남긴다. 선언되지 않은 이름도 후보로 보존해
     // 모호성을 잃지 않는다.
     if (!claimedAsReference && tokens[0]?.type === TOKEN_TYPE.IDENTIFIER) {
-        // 어떤 모듈 슬롯과도 맞지 않은 멘션은 등록된 파일이 없다는 오류
-        // 노드를 남긴다.
+        // 등록된 모듈이 없는 이름의 멘션만 파일 없음 오류 노드를 남긴다.
+        // 등록된 모듈의 뒤 코드가 안 맞는 경우는 후보를 내지 않는다.
         if (tokens[0].value.startsWith('@')) {
-            const instance = new UnknownMentionTarget([tokens[0]])
-            instance.parsingErrors = [
-                new FileForRunNotExistError({
-                    resource: {
-                        fileName: tokens[0].value.slice(1),
-                        files: Object.keys(scope.session.files),
-                    },
-                    scope,
-                    node: instance,
-                }),
-            ]
-            yield [instance, tokens.slice(1)]
+            if (!nameClaimedBySlot) {
+                const instance = new UnknownMentionTarget([tokens[0]])
+                instance.parsingErrors = [
+                    new FileForRunNotExistError({
+                        resource: {
+                            fileName: tokens[0].value.slice(1),
+                            files: Object.keys(scope.session.files),
+                        },
+                        scope,
+                        node: instance,
+                    }),
+                ]
+                yield [instance, tokens.slice(1)]
+            }
             return
         }
 

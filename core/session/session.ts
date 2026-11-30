@@ -18,6 +18,7 @@ import {
     createRuleList,
     ModuleObject,
 } from '@dalbit-yaksok/core'
+import { attachMentionBlockCall } from '../prepare/parse/values/rules/mention.ts'
 
 import functionStatement from '@dalbit-yaksok/statement-function'
 import variableStatement from '@dalbit-yaksok/statement-variable'
@@ -93,6 +94,7 @@ export class YaksokSession {
         const moduleSlot = createModuleSlot(fileName, scope)
         const slotKey = this.globalScope.addSlot(moduleSlot)
         attachMentionBuilder(moduleSlot, slotKey, fileName)
+        attachMentionBlockCall(moduleSlot, slotKey)
 
         this.globalFrame.set(slotKey, new ModuleObject(scope, frame))
     }

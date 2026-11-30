@@ -1,4 +1,5 @@
 import type { Evaluable } from '../node/base'
+import type { Token } from '../prepare/tokenize/token.ts'
 import type { Scope, SlotKey } from './scope'
 
 export type SlotPattern = (Set<string> | SlotKey)[]
@@ -17,6 +18,13 @@ export interface Slot {
     // 인자 자리를 파싱할 스코프를 바꾼다. 모듈 멘션처럼 뒤의 코드가 다른
     // 스코프의 선언을 봐야 할 때 쓴다. 없으면 호출한 쪽 스코프를 쓴다.
     argScope?: (scope: Scope) => Scope
+    // 들여쓰기 몸통 블록을 갖는 문장 수준 호출의 머리 후보를 만든다.
+    // 값 패턴 매칭으로는 표현할 수 없어(여러 줄 소비) 슬롯이 등록 시점에
+    // 클로저로 제공한다. 없으면 블록 호출 후보를 만들지 않는다.
+    blockCallHead?: (
+        scope: Scope,
+        tokens: Token[],
+    ) => [Evaluable, Token[]] | null
     // 들여쓰기 몸통 블록을 갖는 문장 수준 호출(이벤트 구독 등)로 쓰이는
     // 슬롯이면 true다. 멘션(@파일) 뒤에서 블록 호출 머리를 찾을 때 쓴다.
     blockCall?: boolean
