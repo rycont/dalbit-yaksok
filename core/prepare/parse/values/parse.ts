@@ -1,6 +1,7 @@
 import {
     Evaluable,
     Scope,
+    Slot,
     SlotKey,
     SlotPattern,
     Token,
@@ -8,6 +9,7 @@ import {
 } from '@dalbit-yaksok/core'
 import {
     ComposingTokenParser,
+    NestedValueParser,
     StartingTokenParser,
     ValueParseResult,
 } from './rule'
@@ -38,7 +40,7 @@ const starters: StartingTokenParser[] = [
 
 const composers: ComposingTokenParser[] = [indexCompound, ...operatorCompounds]
 
-function* parseValue(scope: Scope, tokens: Token[]): ValueParseResult {
+export function* parseValue(scope: Scope, tokens: Token[]) {
     const buildableSlots = scope
         .enumerateParent()
         .flatMap((s) => s.slots.values())
@@ -46,11 +48,31 @@ function* parseValue(scope: Scope, tokens: Token[]): ValueParseResult {
         .toArray()
         .toSorted((a, b) => b.pattern.length - a.pattern.length)
 
-    for (const slot of buildableSlots) {
+    yield* parseValueWithSlots(tokens, buildableSlots, new Set())
+}
+
+function* parseValueWithSlots(
+    tokens: Token[],
+    slots: Slot[],
+    bannedSlot: Set<Slot>,
+): ValueParseResult {
+    for (const slot of slots) {
+        if (bannedSlot.has(slot)) {
+            continue
+        }
+
         const valueCandidates = parseTokensFromPattern(
-            scope,
             tokens,
             slot.pattern,
+            0,
+            (parsingTokens, patternIndex) => {
+                const newBannedSlot =
+                    patternIndex === 0
+                        ? new Set([...bannedSlot, slot])
+                        : bannedSlot
+
+                return parseValueWithSlots(parsingTokens, slots, newBannedSlot)
+            },
         )
 
         for (const candidate of valueCandidates) {
@@ -61,28 +83,32 @@ function* parseValue(scope: Scope, tokens: Token[]): ValueParseResult {
         }
     }
 
-    yield* parseEvaluable(scope, tokens)
+    yield* parseEvaluable(tokens, (parsingTokens) =>
+        parseValueWithSlots(parsingTokens, slots, new Set()),
+    )
 }
 
 function* parseTokensFromPattern(
-    scope: Scope,
     tokens: Token[],
     pattern: SlotPattern,
+    patternIndex: number,
+    parse: (tokens: Token[], patternIndex: number) => ValueParseResult,
 ): Generator<[Map<SlotKey, Evaluable>, Token[]]> {
-    if (tokens.length !== 0 || pattern.length !== 0) {
+    if (tokens.length !== 0 || patternIndex === pattern.length) {
         return [new Map(), tokens]
     }
 
     const firstToken = tokens[0]
-    const firstUnit = pattern[0]
+    const firstUnit = pattern[patternIndex]
 
     if (typeof firstUnit === 'symbol') {
-        for (const candidate of parseEvaluable(scope, tokens)) {
+        for (const candidate of parse(tokens, patternIndex)) {
             const [parsedEvaluable, leftTokens] = candidate
             for (const followingCandidate of parseTokensFromPattern(
-                scope,
                 leftTokens,
-                pattern.slice(1),
+                pattern,
+                patternIndex + 1,
+                parse,
             )) {
                 const slotMap = new Map(
                     [
@@ -99,17 +125,18 @@ function* parseTokensFromPattern(
             firstUnit.has(firstToken.value)
         ) {
             yield* parseTokensFromPattern(
-                scope,
                 tokens.slice(1),
-                pattern.slice(1),
+                pattern,
+                patternIndex + 1,
+                parse,
             )
         }
     }
 }
 
-export function* parseEvaluable(
-    scope: Scope,
+function* parseEvaluable(
     tokens: Token[],
+    parse: NestedValueParser,
 ): ValueParseResult {
     const startingToken = tokens[0]
 
@@ -122,23 +149,19 @@ export function* parseEvaluable(
             continue
         }
 
-        const startingCandidates = starter.parse(
-            tokens,
-            scope,
-            (parsingTokens) => parseValue(scope, parsingTokens),
-        )
+        const startingCandidates = starter.parse(tokens, parse)
 
         for (const [parsedEvaluable, leftTokens] of startingCandidates) {
             yield [parsedEvaluable, leftTokens]
-            yield* parseCompounds(scope, parsedEvaluable, leftTokens)
+            yield* parseCompounds(parsedEvaluable, leftTokens, parse)
         }
     }
 }
 
-export function* parseCompounds(
-    scope: Scope,
+function* parseCompounds(
     node: Evaluable,
     tokens: Token[],
+    parse: NestedValueParser,
 ): ValueParseResult {
     const startingToken = tokens[0]
 
@@ -151,12 +174,7 @@ export function* parseCompounds(
             continue
         }
 
-        const candidates = compound.parse(
-            node,
-            tokens,
-            scope,
-            (parsingTokens) => parseValue(scope, parsingTokens),
-        )
+        const candidates = compound.parse(node, tokens, parse)
 
         yield* candidates
     }
