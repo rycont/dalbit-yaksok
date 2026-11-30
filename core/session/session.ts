@@ -12,6 +12,7 @@ import {
     type RuntimeContext,
     RunFrame,
     SlotKey,
+    attachMentionBuilder,
     createModuleSlot,
     createRunFrame,
     createRuleList,
@@ -89,9 +90,9 @@ export class YaksokSession {
         scope: Scope,
         frame: RunFrame,
     ): void {
-        const slotKey = this.globalScope.addSlot(
-            createModuleSlot(fileName, scope),
-        )
+        const moduleSlot = createModuleSlot(fileName, scope)
+        const slotKey = this.globalScope.addSlot(moduleSlot)
+        attachMentionBuilder(moduleSlot, slotKey, fileName)
 
         this.globalFrame.set(slotKey, new ModuleObject(scope, frame))
     }

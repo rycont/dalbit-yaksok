@@ -34,23 +34,20 @@ export const mentionStarter: StartingTokenParser = {
     *parse(tokens, scope) {
         const mentionToken = tokens[0]
 
-        // 다른 이름 슬롯과 같이 패턴 기반으로 찾는다. 모듈 슬롯의 패턴은
-        // '@파일이름' 하나짜리라 멘션 토큰 하나가 맞으면 전체 일치다.
+        // 모듈 슬롯을 찾는다. 값으로 읽히는 멘션(`@수학 파이`)은 모듈
+        // 슬롯의 패턴 탐색이 만들고, 여기서는 블록 호출 머리와 못 찾은
+        // 경우만 다룬다.
         let slotKey: SlotKey | null = null
         let slot: Slot | undefined
 
         for (const [key, candidate] of scope.enumerateSlots()) {
-            if (!candidate.pattern) {
+            if (!isModuleSlot(candidate)) {
                 continue
             }
 
-            const first = candidate.pattern[0]
+            const first = candidate.pattern?.[0]
 
-            if (
-                candidate.pattern.length === 1 &&
-                first instanceof Set &&
-                first.has(mentionToken.value)
-            ) {
+            if (first instanceof Set && first.has(mentionToken.value)) {
                 slotKey = key
                 slot = candidate
                 break
@@ -104,17 +101,6 @@ export const mentionStarter: StartingTokenParser = {
             ]
         }
 
-        for (const [node, leftTokens] of parseValue(mergedScope, rest)) {
-            yield [
-                new Mention(
-                    mentionToken.value.slice(1),
-                    node,
-                    slotKey,
-                    tokens.slice(0, tokens.length - leftTokens.length),
-                ),
-                leftTokens,
-            ]
-        }
     },
 }
 

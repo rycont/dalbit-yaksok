@@ -1,7 +1,13 @@
 import { test, expect } from 'vite-plus/test'
 
 import {
+    Buildable,
+    EmptyLiteral,
+    PARSE_STATS,
     RunFrame,
+    Scope,
+    Slot,
+    SlotKey,
     TOKEN_TYPE,
     YaksokSession,
     parseValue,
@@ -114,4 +120,81 @@ test('메모가 켜진 상태에서 같은 하위 흐름의 두 해석이 모두
         (complete![0] as unknown as { instance: { constructor: { name: string } } })
             .instance.constructor.name,
     ).toBe('FunctionInvoke')
+})
+
+function tokensOf(code: string) {
+    return tokenize(code).filter(
+        (t) =>
+            ![
+                TOKEN_TYPE.INDENT,
+                TOKEN_TYPE.LINE_COMMENT,
+                TOKEN_TYPE.SPACE,
+                TOKEN_TYPE.NEW_LINE,
+            ].includes(t.type),
+    )
+}
+
+test('메모는 요청된 후보만 생산한다 (첫 후보가 전부를 만들지 않는다)', async () => {
+    const frame = await frameOf(`약속, (값) 두배
+    값 * 2 반환하기
+`)
+    const tokens = tokensOf('1 두배')
+
+    const gen = parseValue(frame.scope, tokens, true)
+    PARSE_STATS.produced = 0
+
+    const first = gen.next()
+    expect(first.done).toBe(false)
+    expect(first.value[0].constructor.name).toBe('NumberLiteral')
+
+    // 첫 후보를 꺼낸 시점에 나머지 후보(호출 해석)까지 만들어지지
+    // 않는다.
+    expect(PARSE_STATS.produced).toBe(1)
+
+    gen.return(undefined)
+})
+
+test('메모 생산 중 오류는 같은 자리에서 다시 던져진다', async () => {
+    const frame = await frameOf('1 보여주기')
+    const scope = new Scope({ parent: frame.scope })
+    const normalSlot: Slot = {
+        type: Symbol('normal'),
+        name: '폭탄',
+        pattern: [new Set(['폭탄'])],
+    }
+    const throwingSlot: Slot = {
+        type: Symbol('throwing'),
+        name: '폭탄2',
+        pattern: [new Set(['폭탄'])],
+    }
+
+    normalSlot[Buildable] = () => new EmptyLiteral([])
+    throwingSlot[Buildable] = () => {
+        throw new Error('빌드 실패')
+    }
+
+    scope.addSlot(normalSlot)
+    scope.addSlot(throwingSlot)
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const gen = parseValue(scope, tokensOf('폭탄'), true)
+        const first = gen.next()
+        expect(first.value[0].constructor.name).toBe('EmptyLiteral')
+        expect(() => gen.next()).toThrow('빌드 실패')
+    }
+})
+
+test('중첩 호출 경로는 재진입 가드 없이 정상 동작한다', async () => {
+    const frame = await frameOf('1 보여주기')
+    const scope = new Scope({ parent: frame.scope })
+    const inner: Slot = {
+        type: Symbol('f'),
+        name: '감싸기',
+        pattern: [new Set(['감싸기']), Symbol('arg') as SlotKey],
+    }
+    inner[Buildable] = () => new EmptyLiteral([])
+    scope.addSlot(inner)
+
+    const gen = parseValue(scope, tokensOf('감싸기 감싸기'), true)
+    expect(() => [...gen]).not.toThrow()
 })

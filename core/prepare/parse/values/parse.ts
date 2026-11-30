@@ -61,7 +61,22 @@ interface SeekableSlot {
 // 반복되던 하위 파싱을 나눠 쓰기 위해 (토큰 흐름, 금지 슬롯 집합) 단위로
 // 메모한다. 메모는 parseValue 한 번의 호출 안에서만 유효하다. 스코프가
 // 바뀌면 슬롯 목록이 달라지므로 호출을 넘나들지 않는다.
-type ParseMemo = Map<string, ValueParseCandidate[]>
+//
+// 메모는 요청된 만큼만 생산하는 지연 버퍼다. 같은 키의 두 번째 소비자는
+// 버퍼를 처음부터 다시 읽고, 부족한 만큼만 생산기를 앞으로 당긴다. 후보를
+// 미리 전부 만들지 않으므로 사용되지 않는 후보의 빌드 비용을 쓰지 않는다.
+interface MemoEntry {
+    buffer: ValueParseCandidate[]
+    producer: Generator<ValueParseCandidate, void, unknown> | null
+    done: boolean
+    pulling: boolean
+    error?: unknown
+}
+
+type ParseMemo = Map<string, MemoEntry>
+
+// 테스트·계측용: 메모 버퍼에 실제로 생산되어 담긴 후보 수.
+export const PARSE_STATS = { produced: 0 }
 
 const SLOT_IDS = new WeakMap<Slot, number>()
 let nextSlotId = 1
@@ -120,24 +135,73 @@ function* parseValueWithSlots(
     bannedSlot: Set<Slot>,
     memo: ParseMemo | null,
 ): ValueParseResult {
-    // 재귀의 모든 간선은 토큰 흐름을 줄이거나 금지 집합을 키우므로 같은
-    // 키의 재진입은 없다. 형제 시도의 중복 하위 파싱만 캐시로 합친다.
-    if (memo) {
-        const key = memoKey(tokens, bannedSlot)
-        const cached = memo.get(key)
-        if (cached) {
-            yield* cached
-            return
-        }
-        const results = [
-            ...parseValueWithSlotsInner(scope, tokens, slots, bannedSlot, memo),
-        ]
-        memo.set(key, results)
-        yield* results
+    if (!memo) {
+        yield* parseValueWithSlotsInner(scope, tokens, slots, bannedSlot, memo)
         return
     }
 
-    yield* parseValueWithSlotsInner(scope, tokens, slots, bannedSlot, memo)
+    // 재귀의 모든 간선은 토큰 흐름을 줄이거나 금지 집합을 키우므로 생산
+    // 중인 키의 재진입은 일어나지 않는다. 일어나면 불변식이 깨진 것이므로
+    // 조용히 후보를 잃는 대신 오류를 낸다.
+    const key = memoKey(tokens, bannedSlot)
+    let entry = memo.get(key)
+
+    if (!entry) {
+        entry = {
+            buffer: [],
+            producer: parseValueWithSlotsInner(
+                scope,
+                tokens,
+                slots,
+                bannedSlot,
+                memo,
+            ),
+            done: false,
+            pulling: false,
+        }
+        memo.set(key, entry)
+    }
+
+    let index = 0
+
+    while (true) {
+        if (index < entry.buffer.length) {
+            yield entry.buffer[index++]
+            continue
+        }
+
+        if (entry.done) {
+            if (entry.error !== undefined) {
+                throw entry.error
+            }
+            return
+        }
+
+        if (entry.pulling) {
+            throw new Error('값 파서 메모 생산기에 같은 키로 재진입했습니다.')
+        }
+
+        entry.pulling = true
+        try {
+            const next = entry.producer!.next()
+            if (next.done) {
+                entry.done = true
+                entry.producer = null
+                return
+            }
+            entry.buffer.push(next.value)
+            PARSE_STATS.produced++
+        } catch (error) {
+            // 생산 중 오류는 그 자리에 기록한다. 버퍼에 담긴 후보까지는
+            // 다른 소비자도 그대로 읽고, 그 다음에서 같은 오류를 받는다.
+            entry.done = true
+            entry.error = error
+            entry.producer = null
+            throw error
+        } finally {
+            entry.pulling = false
+        }
+    }
 }
 
 function* parseValueWithSlotsInner(
@@ -157,49 +221,76 @@ function* parseValueWithSlotsInner(
     // 삼켜버리는 후보도 막힌다.
     yield* parseEvaluable(scope, tokens, parse)
 
+    // 첫 토큰에 정적 부분으로 고정되는 패턴이 인자로 삼키는 패턴보다
+    // 구체적이다. `@수학 X`가 멘션으로 먼저 읽히고, 멘션된 값을 다시
+    // 부르는 해석이 이기지 않도록 정적 고정 후보를 먼저 맞춘다.
+    const firstToken = tokens[0]
+    const anchoredFirst =
+        firstToken &&
+        (firstToken.type === TOKEN_TYPE.IDENTIFIER ||
+            firstToken.type === TOKEN_TYPE.MENTION)
+            ? (slot: Slot) =>
+                  slot.pattern![0] instanceof Set &&
+                  (slot.pattern![0] as Set<string>).has(firstToken.value)
+            : () => false
+
+    const orderedSlots = [
+        ...slots.filter(({ slot }) => anchoredFirst(slot)),
+        ...slots.filter(({ slot }) => !anchoredFirst(slot)),
+    ]
+
     // 정적 부분으로 시작하는 패턴이 이 토큰에서 실제로 맞았는지 추적한다.
     // 맞은 슬롯이 있을 때만 날것의 식별자 후보를 생략한다(모호한 후보를
     // 금지하지 않기 위함이다).
     let claimedAsReference = false
 
-    for (const { slot } of slots) {
+    for (const { slot } of orderedSlots) {
         if (bannedSlot.has(slot)) continue
 
         // 정적 부분이 토큰 흐름에 아예 없으면 맞을 수 없다. 식별자 토큰의
         // 접미사(쪼개기 후보)까지 확인하고, 없으면 인자 파싱을 시도하지
-        // 않는다.
+        // 않는다. 멘션 정적 부분(@파일)은 멘션 토큰과 정확히 맞는지만 본다.
         const staticsPresent = slot.pattern!.every((unit) => {
             if (typeof unit === 'symbol') return true
 
             return tokens.some(
                 (token) =>
-                    token.type === TOKEN_TYPE.IDENTIFIER &&
-                    [...unit].some(
-                        (name) =>
-                            token.value === name ||
-                            token.value.endsWith(name),
-                    ),
+                    (token.type === TOKEN_TYPE.IDENTIFIER &&
+                        [...unit].some(
+                            (name) =>
+                                token.value === name ||
+                                token.value.endsWith(name),
+                        )) ||
+                    (token.type === TOKEN_TYPE.MENTION &&
+                        unit.has(token.value)),
             )
         })
 
         if (!staticsPresent) continue
 
+        // 인자를 파싱할 스코프를 슬롯이 바꾸는 경우(모듈 멘션) 그 스코프로
+        // 새로 탐색한다. 슬롯 목록과 메모도 그 스코프 기준으로 다시 잡힌다.
+        const parseArgument = slot.argScope
+            ? (parsingTokens: Token[]): ValueParseResult =>
+                  parseValue(slot.argScope!(scope), parsingTokens)
+            : (parsingTokens: Token[], patternIndex: number): ValueParseResult =>
+                  parseValueWithSlots(
+                      scope,
+                      parsingTokens,
+                      slots,
+                      // 슬롯을 그 슬롯의 첫 인자에서 다시 맞추려 할 때만 금지해
+                      // 무한 재귀를 막는다. 중첩 인자에서는 새로 맞출 수 있다.
+                      patternIndex === 0
+                          ? new Set([...bannedSlot, slot])
+                          : bannedSlot,
+                      memo,
+                  )
+
         const valueCandidates = parseTokensFromPattern(
             tokens,
             slot.pattern!,
             0,
-            (parsingTokens, patternIndex) =>
-                parseValueWithSlots(
-                    scope,
-                    parsingTokens,
-                    slots,
-                    // 슬롯을 그 슬롯의 첫 인자에서 다시 맞추려 할 때만 금지해
-                    // 무한 재귀를 막는다. 중첩 인자에서는 새로 맞출 수 있다.
-                    patternIndex === 0
-                        ? new Set([...bannedSlot, slot])
-                        : bannedSlot,
-                    memo,
-                ),
+            parseArgument,
         )
 
         let matched = false
@@ -286,7 +377,8 @@ function* parseTokensFromPattern(
         }
     } else {
         if (
-            firstToken.type === TOKEN_TYPE.IDENTIFIER &&
+            (firstToken.type === TOKEN_TYPE.IDENTIFIER ||
+                firstToken.type === TOKEN_TYPE.MENTION) &&
             firstUnit.has(firstToken.value)
         ) {
             yield* parseTokensFromPattern(
