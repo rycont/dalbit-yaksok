@@ -145,6 +145,7 @@ test('메모는 요청된 후보만 생산한다 (첫 후보가 전부를 만들
 
     const first = gen.next()
     expect(first.done).toBe(false)
+    if (first.done) return
     expect(first.value[0].constructor.name).toBe('NumberLiteral')
 
     // 첫 후보를 꺼낸 시점에 나머지 후보(호출 해석)까지 만들어지지
@@ -179,6 +180,7 @@ test('메모 생산 중 오류는 같은 자리에서 다시 던져진다', asyn
     for (let attempt = 0; attempt < 2; attempt++) {
         const gen = parseValue(scope, tokensOf('폭탄'), true)
         const first = gen.next()
+        if (first.done) throw new Error('후보가 있어야 한다')
         expect(first.value[0].constructor.name).toBe('EmptyLiteral')
         expect(() => gen.next()).toThrow('빌드 실패')
     }
