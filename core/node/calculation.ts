@@ -90,7 +90,6 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
     public parsingErrors: YaksokError[] = []
 
     constructor(
-        scope: Scope,
         terms: (Evaluable | Operator)[],
         public override tokens: Token[],
     ) {
@@ -134,7 +133,7 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
                             return result
                         } catch (e) {
                             if (e instanceof YaksokError && !e.scope) {
-                                e.scope = this.scope
+                                e.scope = runFrame.scope
                             }
 
                             throw e

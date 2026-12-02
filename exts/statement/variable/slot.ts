@@ -1,4 +1,4 @@
-import { Identifier, Scope, Slot, SlotKey } from '@dalbit-yaksok/core'
+import type { Slot } from '@dalbit-yaksok/core'
 
 const VARIABLE_SLOT_TYPE = Symbol('variable')
 

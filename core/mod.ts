@@ -55,7 +55,6 @@ export * from './node/typecast.ts'
 export * from './prepare/parse/statement/parse.ts'
 export * from './prepare/parse/statement/line-fetcher.ts'
 export * from './prepare/parse/values/parse.ts'
-export * from './prepare/parse/values/match-pattern.ts'
 export * from './prepare/parse/type.ts'
 
 export * from './constant/type.ts'

@@ -38,10 +38,6 @@ export function createParameterSlot(
         type: PARAMETER_SLOT_TYPE,
         optional,
         name,
-        // 매개변수도 이름 하나짜리 패턴을 가져 변수와 같은 패턴 기반
-        // 탐색으로 찾는다. 참조 빌더는 등록 시점에 attachReferenceBuilder가
-        // 단다.
-        pattern: [new Set([name])],
     }
 }
 

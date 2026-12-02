@@ -28,10 +28,10 @@ export class PlusOperator extends Operator {
     public override precedence = 3
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(PlusOperator.sign, tokens)
+        super(PlusOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -104,10 +104,10 @@ export class MinusOperator extends Operator {
     public override precedence = 3
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(MinusOperator.sign, tokens)
+        super(MinusOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -148,10 +148,10 @@ export class MultiplyOperator extends Operator {
     public override precedence = 4
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(MultiplyOperator.sign, tokens)
+        super(MultiplyOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -250,10 +250,10 @@ export class DivideOperator extends Operator {
     public override precedence = 4
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(DivideOperator.sign, tokens)
+        super(DivideOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -294,10 +294,10 @@ export class ModularOperator extends Operator {
     public override precedence = 4
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(ModularOperator.sign, tokens)
+        super(ModularOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -339,10 +339,10 @@ export class PowerOperator extends Operator {
     public override rightAssociative = true
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(PowerOperator.sign, tokens)
+        super(PowerOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -383,10 +383,10 @@ export class IntegerDivideOperator extends Operator {
     public override precedence = 4
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(IntegerDivideOperator.sign, tokens)
+        super(IntegerDivideOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -427,10 +427,10 @@ export class EqualOperator extends Operator {
     public override precedence = 2
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(EqualOperator.sign, tokens)
+        super(EqualOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -492,10 +492,10 @@ export class NotEqualOperator extends Operator {
     public override precedence = 2
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(NotEqualOperator.sign, tokens)
+        super(NotEqualOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -526,10 +526,10 @@ export class AndOperator extends Operator {
     public override precedence = 1
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(AndOperator.sign, tokens)
+        super(AndOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -579,10 +579,10 @@ export class OrOperator extends Operator {
     public override precedence = 0
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(OrOperator.sign, tokens)
+        super(OrOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -635,10 +635,10 @@ export class NotOperator extends Operator {
     public override arity = 1 as const
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(NotOperator.sign, tokens)
+        super(NotOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -671,10 +671,10 @@ export class GreaterThanOperator extends Operator {
     public override precedence = 2
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(GreaterThanOperator.sign, tokens)
+        super(GreaterThanOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -712,10 +712,10 @@ export class LessThanOperator extends Operator {
     public override precedence = 2
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(LessThanOperator.sign, tokens)
+        super(LessThanOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -753,10 +753,10 @@ export class GreaterThanOrEqualOperator extends Operator {
     public override precedence = 2
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(GreaterThanOrEqualOperator.sign, tokens)
+        super(GreaterThanOrEqualOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -794,10 +794,10 @@ export class LessThanOrEqualOperator extends Operator {
     public override precedence = 2
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(LessThanOrEqualOperator.sign, tokens)
+        super(LessThanOrEqualOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {
@@ -835,10 +835,10 @@ export class RangeOperator extends Operator {
     public override precedence = 2
 
     constructor(
-        public scope: Scope,
+        scope: Scope | undefined,
         public override tokens: Token[],
     ) {
-        super(RangeOperator.sign, tokens)
+        super(RangeOperator.sign, tokens, scope)
     }
 
     override toPrint(): string {

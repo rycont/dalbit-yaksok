@@ -92,15 +92,12 @@ function createStatement(
                 return new EmptyEvaluable(scope)
             }
 
-            const builderPatterns = scope
+            const builders = scope
                 .enumerateParent()
-                .flatMap((s) => s.builderPatterns)
+                .flatMap((current) => current.builderPatterns)
                 .toArray()
 
-            for (const [node, leftTokens] of parseValue(
-                builderPatterns,
-                valueTokens,
-            )) {
+            for (const [node, leftTokens] of parseValue(builders, valueTokens)) {
                 if (leftTokens.length === 0) {
                     return node
                 }

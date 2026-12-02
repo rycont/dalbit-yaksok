@@ -40,7 +40,12 @@ function candidateShapes(code: string, frame: RunFrame): [string, number][] {
             ].includes(t.type),
     )
 
-    return [...parseValue(frame.scope, tokens)].map(([node, left]) => [
+    const builders = frame.scope
+        .enumerateParent()
+        .flatMap((scope) => scope.builderPatterns)
+        .toArray()
+
+    return [...parseValue(builders, tokens)].map(([node, left]) => [
         node.constructor.name,
         left.length,
     ])

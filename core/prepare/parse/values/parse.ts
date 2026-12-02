@@ -47,8 +47,10 @@ export function* parseValue(
         )
 
         for (const [argsMap, leftTokens] of slotCandidates) {
-            const builtEvaluable = builder.build(argsMap)
-            yield [builtEvaluable, leftTokens]
+            const consumed = tokens.slice(0, tokens.length - leftTokens.length)
+            const node = builder.build(argsMap, consumed)
+            yield [node, leftTokens]
+            yield* parseComposer(node, leftTokens)
         }
     }
 
@@ -67,10 +69,7 @@ export function* parseValue(
 
         for (const candidate of startingCandidates) {
             yield candidate
-
-            const [parsedNode, leftTokens] = candidate
-
-            yield* parseComposer(parsedNode, leftTokens)
+            yield* parseComposer(...candidate)
         }
     }
 
@@ -103,9 +102,7 @@ export function* parseValue(
 
             for (const candidate of candidates) {
                 yield candidate
-
-                const [parsedNode, leftTokens] = candidate
-                yield* parseComposer(parsedNode, leftTokens)
+                yield* parseComposer(...candidate)
             }
         }
     }
@@ -116,8 +113,11 @@ function* parseBuildPattern(
     tokens: Token[],
     parse: (slotKey: SlotKey, tokens: Token[]) => ValueParseResult,
 ): Generator<[Map<SlotKey, Evaluable>, Token[]]> {
-    if (pattern.length === 0 || tokens.length === 0) {
+    if (pattern.length === 0) {
         yield [new Map(), tokens]
+        return
+    }
+    if (tokens.length === 0) {
         return
     }
 

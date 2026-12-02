@@ -9,12 +9,13 @@ import {
     EmptyValue,
     SlotPattern,
     Evaluable,
+    Token,
 } from '@dalbit-yaksok/core'
 
 export type SlotKey = Brand<symbol, 'SlotKey'>
 export interface BuilderPattern {
     pattern: SlotPattern
-    build(args: Map<SlotKey, Evaluable>): Evaluable
+    build(args: Map<SlotKey, Evaluable>, tokens: Token[]): Evaluable
 }
 
 export class Scope {

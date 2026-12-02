@@ -166,8 +166,12 @@ export class Operator extends Node implements OperatorNode {
     constructor(
         public override value: string,
         public override tokens: Token[],
+        scope?: Scope,
     ) {
         super()
+        if (scope) {
+            this.scope = scope
+        }
     }
 
     override toPrint(): string {

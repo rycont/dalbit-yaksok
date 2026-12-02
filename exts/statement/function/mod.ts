@@ -1,6 +1,7 @@
 import {
     AlreadyDefinedFunctionError,
     CapabilityType,
+    Identifier,
     MissingStatementBody,
     Scope,
     TOKEN_TYPE,
@@ -11,17 +12,11 @@ import type { Extension, Token, RDRule } from '@dalbit-yaksok/core'
 import { j } from '@dalbit-yaksok/pattern'
 import { extractSignature } from './extract-signature.ts'
 import { FunctionDeclareHeader } from './node/header.ts'
-import { functionValueCapability } from './calling-rule/value.ts'
 import { FunctionInvoke } from './node/invoke.ts'
 import { FunctionPartType } from './type.ts'
-import { DeclareEvent, DeclareFFI, DeclareFunction } from './node/declare.ts'
-import { createEventSubscriptionRules } from './calling-rule/event.ts'
+import { DeclareFFI, DeclareFunction } from './node/declare.ts'
 import { ReturnStatement } from './node/return.ts'
-import {
-    createCallbackFunctionSlot,
-    createFunctionSlot,
-    createParameterSlot,
-} from './slot.ts'
+import { createFunctionSlot, createParameterSlot } from './slot.ts'
 
 export * from './error/no-static.ts'
 export * from './error/missing-required.ts'
@@ -70,6 +65,8 @@ const 번역Pattern = j
     ])
     .compile()
 
+// 구독 규칙을 BuilderPattern으로 옮길 때까지 이벤트 선언 파싱을 비활성화한다.
+/*
 const 이벤트Pattern = j
     .type<Token[]>()
     .list([
@@ -93,6 +90,7 @@ const 이벤트Pattern = j
         j.type<Token>().space().select('signature'),
     ])
     .compile()
+*/
 
 const functionGrammer: RDRule = {
     name: '약속(함수) 만들기',
@@ -102,8 +100,7 @@ const functionGrammer: RDRule = {
 
         const testResult =
             번역Pattern.func(번역Pattern.id, line.validTokens) ||
-            약속Pattern.func(약속Pattern.id, line.validTokens) ||
-            이벤트Pattern.func(이벤트Pattern.id, line.validTokens)
+            약속Pattern.func(약속Pattern.id, line.validTokens)
 
         if (!testResult) {
             return null
@@ -134,8 +131,13 @@ const functionGrammer: RDRule = {
 
         const parameterSlots = new Map(
             header.signature.parameterScheme.map((p) => {
-                const slot = createParameterSlot(p.name)
-                const key = subscope.addSlot(slot)
+                const { name } = p
+                const key = subscope.addSlot(createParameterSlot(name))
+                subscope.addBuilderPattern({
+                    pattern: [new Set([name])],
+                    build: (_args, tokens) =>
+                        new Identifier(subscope, key, name, tokens),
+                })
 
                 return [p, key]
             }),
@@ -174,14 +176,13 @@ const functionGrammer: RDRule = {
 
         scope.addBuilderPattern({
             pattern,
-            build(args) {
+            build(args, tokens) {
                 return new FunctionInvoke(subscope, slotKey, args, tokens)
             },
         })
 
         if (testResult.type === '약속') {
             const [bodyTokens, bodyConsumed] = headerConsumed.block.consume()
-            // scope.addRuleList(callingRules)
 
             const body = parse.statement(bodyTokens, subscope)
 
@@ -237,43 +238,9 @@ const functionGrammer: RDRule = {
                 instance.parsingErrors = instance.parsingErrors.concat(error)
             }
 
-            scope.addRuleList(callingRules)
-
             return {
                 instance,
                 consumed: ffiConsumed,
-            }
-        } else if (testResult.type === '이벤트') {
-            // 이벤트 슬롯의 호출은 구독 몸통(들여쓰기 블록)을 갖는 문장 수준
-            // 호출이다. 멘션 뒤 블록 호출 머리 판별에 쓰인다.
-            runnableSlot.blockCall = true
-
-            const callbackSlot = createCallbackFunctionSlot()
-            const callbackSlotKey = subscope.addSlot(callbackSlot)
-
-            const eventSubscriptionRule = createEventSubscriptionRules(
-                signatureResult.signature,
-                slotKey,
-                scope,
-                parameterSlots,
-                callbackSlotKey,
-            )
-
-            scope.addRuleList(eventSubscriptionRule)
-
-            const instance = new DeclareEvent(
-                scope,
-                testResult.id,
-                slotKey,
-                callbackSlotKey,
-                line.validTokens,
-            )
-
-            instance.parsingErrors = header.validate()
-
-            return {
-                instance,
-                consumed: headerConsumed,
             }
         }
 
@@ -345,7 +312,6 @@ const returnGrammer: RDRule = {
 const functionStatement: Extension = {
     capabilties: {
         [CapabilityType.Statement]: [functionGrammer, returnGrammer],
-        [CapabilityType.Value]: functionValueCapability,
     },
 }
 

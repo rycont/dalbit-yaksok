@@ -85,11 +85,7 @@ export class CodeFile {
             await Promise.allSettled(this.session.aliveListeners)
 
             this._ranFrame = runFrame
-            this.session.registerExecutedModule(
-                this.fileName,
-                this.ast.scope,
-                runFrame,
-            )
+            this.session.registerExecutedModule(this.fileName, this.ast.scope)
 
             return runFrame
         } catch (e) {

@@ -15,9 +15,7 @@ import {
     createModuleSlot,
     createRunFrame,
     createRuleList,
-    ModuleObject,
 } from '@dalbit-yaksok/core'
-import { attachMentionBlockCall } from '../prepare/parse/values/rules/mention.ts'
 
 import functionStatement from '@dalbit-yaksok/statement-function'
 import variableStatement from '@dalbit-yaksok/statement-variable'
@@ -82,6 +80,10 @@ export class YaksokSession {
         this.globalScope = new Scope({ session: this })
         this.globalScope.ruleList = createRuleList()
         this.globalFrame = createRunFrame(this.globalScope, null)
+    }
+
+    public registerExecutedModule(fileName: string, scope: Scope): void {
+        this.globalScope.addSlot(createModuleSlot(fileName, scope))
     }
 
     addModule(moduleName: string, code: string): CodeFile {
