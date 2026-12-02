@@ -13,6 +13,7 @@ export interface StartingTokenParser {
 export interface ComposingTokenParser {
     tokenType: TOKEN_TYPE
     value?: Set<string>
+    sequential?: boolean
     parse: (
         node: Evaluable,
         tokens: Token[],

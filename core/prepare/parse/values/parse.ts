@@ -8,12 +8,13 @@ import {
 } from '@dalbit-yaksok/core'
 import {
     ComposingTokenParser,
-    NestedValueParser,
     StartingTokenParser,
     ValueParseResult,
 } from './rule'
 import { numberStarter } from './rules/number'
 import { operators } from './rules/operator'
+
+type ValueParserCaller = StartingTokenParser | ComposingTokenParser
 
 const starters: StartingTokenParser[] = [numberStarter]
 const composers: ComposingTokenParser[] = [operators]
@@ -22,9 +23,15 @@ export function* parseValue(
     builders: readonly BuilderPattern[],
     tokens: Token[],
     stackedTries = new Map<SlotKey, Token>(),
+    caller?: ValueParserCaller,
 ): ValueParseResult {
+    const firstToken = tokens[0]
+    if (!firstToken) {
+        return
+    }
+
     for (const builder of builders) {
-        const slotCandidates = parseSlotPattern(
+        const slotCandidates = parseBuildPattern(
             builder.pattern,
             tokens,
             function* (slotKey, parsingTokens) {
@@ -46,8 +53,6 @@ export function* parseValue(
     }
 
     for (const starter of starters) {
-        const firstToken = tokens[0]
-
         if (starter.tokenType !== firstToken.type) {
             continue
         }
@@ -57,7 +62,7 @@ export function* parseValue(
         }
 
         const startingCandidates = starter.parse(tokens, (parsingTokens) =>
-            parseValue(builders, parsingTokens),
+            parseValue(builders, parsingTokens, stackedTries, starter),
         )
 
         for (const candidate of startingCandidates) {
@@ -65,41 +70,48 @@ export function* parseValue(
 
             const [parsedNode, leftTokens] = candidate
 
-            yield* parseComposer(parsedNode, leftTokens, (parsingTokens) =>
-                parseValue(builders, parsingTokens),
+            yield* parseComposer(parsedNode, leftTokens)
+        }
+    }
+
+    function* parseComposer(
+        parsed: Evaluable,
+        tokens: Token[],
+    ): ValueParseResult {
+        const [firstToken] = tokens
+        if (!firstToken) {
+            return
+        }
+
+        for (const composer of composers) {
+            // 같은 값 후보를 이어 붙이는 동안에는 이 호출의 caller를 유지한다.
+            if (composer === caller && composer.sequential) {
+                continue
+            }
+
+            if (composer.tokenType !== firstToken.type) {
+                continue
+            }
+
+            if (composer.value && !composer.value.has(firstToken.value)) {
+                continue
+            }
+
+            const candidates = composer.parse(parsed, tokens, (parsingTokens) =>
+                parseValue(builders, parsingTokens, stackedTries, composer),
             )
+
+            for (const candidate of candidates) {
+                yield candidate
+
+                const [parsedNode, leftTokens] = candidate
+                yield* parseComposer(parsedNode, leftTokens)
+            }
         }
     }
 }
 
-function* parseComposer(
-    parsed: Evaluable,
-    tokens: Token[],
-    parse: NestedValueParser,
-): ValueParseResult {
-    for (const composer of composers) {
-        const firstToken = tokens[0]
-
-        if (composer.tokenType !== firstToken.type) {
-            continue
-        }
-
-        if (composer.value && !composer.value.has(firstToken.value)) {
-            continue
-        }
-
-        const candidates = composer.parse(parsed, tokens, parse)
-
-        for (const candidate of candidates) {
-            yield candidate
-
-            const [parsedNode, leftTokens] = candidate
-            yield* parseComposer(parsedNode, leftTokens, parse)
-        }
-    }
-}
-
-function* parseSlotPattern(
+function* parseBuildPattern(
     pattern: SlotPattern,
     tokens: Token[],
     parse: (slotKey: SlotKey, tokens: Token[]) => ValueParseResult,
@@ -115,7 +127,7 @@ function* parseSlotPattern(
         for (const candidate of parse(firstPattern, tokens)) {
             const [parsed, leftTokens] = candidate
 
-            for (const leftCandidate of parseSlotPattern(
+            for (const leftCandidate of parseBuildPattern(
                 pattern.slice(1),
                 leftTokens,
                 parse,
@@ -132,6 +144,6 @@ function* parseSlotPattern(
         tokens[0].type === TOKEN_TYPE.IDENTIFIER &&
         firstPattern.has(tokens[0].value)
     ) {
-        yield* parseSlotPattern(pattern.slice(1), tokens.slice(1), parse)
+        yield* parseBuildPattern(pattern.slice(1), tokens.slice(1), parse)
     }
 }
