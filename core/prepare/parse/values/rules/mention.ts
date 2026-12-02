@@ -31,7 +31,10 @@ import {
 // 모듈 슬롯 등록 시 호출한다. 블록 호출 머리가 맞으면 문장 수준 호출
 // 후보를 만드는 능력을 슬롯에 단다. 본문 소비는 문장 파서가 팩토리를
 // 호출해 처리한다.
-export function attachMentionBlockCall(slot: ModuleSlot, slotKey: SlotKey): void {
+export function attachMentionBlockCall(
+    slot: ModuleSlot,
+    slotKey: SlotKey,
+): void {
     slot.blockCallHead = (scope, tokens) => {
         if (!matchesBlockCallHead(tokens.slice(1), slot.moduleScope)) {
             return null
@@ -55,7 +58,10 @@ export function attachMentionBlockCall(slot: ModuleSlot, slotKey: SlotKey): void
 // 모듈 스코프의 callable 슬롯 가운데 마지막 인자 부분을 제외한 정적 머리가
 // rest 토큰과 정확히 맞는 것이 있는지 본다. 슬롯 패턴의 모양(Slot 계약)만
 // 사용하므로 함수 확장의 내부 규칙에는 의존하지 않는다.
-export function matchesBlockCallHead(rest: Token[], moduleScope: Scope): boolean {
+export function matchesBlockCallHead(
+    rest: Token[],
+    moduleScope: Scope,
+): boolean {
     for (const current of moduleScope.enumerateParent()) {
         for (const slot of current.slots.values()) {
             const pattern = slot.pattern
@@ -142,7 +148,7 @@ export function createMentionedStatementFactory(
 
         const rdRules = moduleScope
             .getRuleListStack()
-            .flatMap((ruleList) => ruleList.rd)
+            .flatMap((ruleList) => ruleList.statement)
 
         for (const rule of rdRules) {
             const result = rule.factory(lineFetcher, parse, mergedScope)

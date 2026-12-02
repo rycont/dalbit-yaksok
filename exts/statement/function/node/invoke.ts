@@ -14,7 +14,6 @@ import {
     isRunnable,
     ReferenceSlot,
 } from '@dalbit-yaksok/core'
-import { InvokingArguments } from './arguments'
 
 export class FunctionInvoke extends Evaluable {
     static override friendlyName = '약속 사용하기'
@@ -24,7 +23,7 @@ export class FunctionInvoke extends Evaluable {
     constructor(
         public scope: Scope,
         referenceSlot: SlotKey,
-        public readonly invokingArguments: InvokingArguments,
+        public readonly args: Map<SlotKey, Evaluable>,
         public override tokens: Token[],
     ) {
         super()
@@ -32,7 +31,19 @@ export class FunctionInvoke extends Evaluable {
     }
 
     override async execute(runFrame: RunFrame): Promise<ValueType> {
-        const evaluatedArgument = await this.invokingArguments.execute(runFrame)
+        const evaluatedArgument = new Map(
+            await Promise.all(
+                this.args
+                    .entries()
+                    .map(
+                        async ([k, v]) =>
+                            [k, await v.execute(runFrame)] as [
+                                SlotKey,
+                                ValueType,
+                            ],
+                    ),
+            ),
+        )
 
         const runnable = runFrame.get(this[ReferenceSlot])
 
@@ -76,6 +87,6 @@ export class FunctionInvoke extends Evaluable {
     }
 
     override validate(): YaksokError[] {
-        return this.invokingArguments.validate().concat(this.parsingErrors)
+        return this.parsingErrors
     }
 }

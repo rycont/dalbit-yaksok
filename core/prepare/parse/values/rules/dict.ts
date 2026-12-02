@@ -27,7 +27,7 @@ function isKeyToken(token: Token | undefined): token is Token {
 
 export const dictStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_BRACE,
-    *parse(tokens, scope, parse) {
+    *parse(tokens, parse) {
         let yielded = false
 
         for (const candidate of collectPairs(

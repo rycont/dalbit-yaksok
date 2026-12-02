@@ -15,7 +15,7 @@ import {
 import { j } from '@dalbit-yaksok/pattern'
 import { SetVariable } from './node'
 import { SetToIndex } from './set-index-node'
-import { attachReferenceBuilder, createVariableSlot } from './slot'
+import { createVariableSlot } from './slot'
 
 const pattern = j
     .type<Token[]>()

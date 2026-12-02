@@ -4,7 +4,7 @@ export function concatRuleList(items: (RuleList | undefined)[]): RuleList {
     if (items.length < 2) {
         return (
             items[0] ?? {
-                rd: [],
+                statement: [],
                 sr: [],
                 value: [],
             }
@@ -14,7 +14,7 @@ export function concatRuleList(items: (RuleList | undefined)[]): RuleList {
     const rest = concatRuleList(items.slice(1))
 
     return {
-        rd: (items?.[0]?.rd || []).concat(rest.rd || []),
+        statement: (items?.[0]?.statement || []).concat(rest.statement || []),
         sr: (items?.[0]?.sr || []).concat(rest.sr || []),
         value: (items?.[0]?.value || []).concat(rest.value || []),
     }
@@ -22,7 +22,7 @@ export function concatRuleList(items: (RuleList | undefined)[]): RuleList {
 
 export function createRuleList(): RuleList {
     return {
-        rd: [],
+        statement: [],
         sr: [],
         value: [],
     }

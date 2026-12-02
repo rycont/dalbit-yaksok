@@ -1,4 +1,4 @@
-import { Evaluable, Scope, Token, TOKEN_TYPE } from '@dalbit-yaksok/core'
+import { Evaluable, Token, TOKEN_TYPE } from '@dalbit-yaksok/core'
 
 export type ValueParseCandidate = [Evaluable, Token[]]
 export type ValueParseResult = Generator<ValueParseCandidate, void, unknown>
@@ -7,11 +7,7 @@ export type NestedValueParser = (tokens: Token[]) => ValueParseResult
 export interface StartingTokenParser {
     tokenType: TOKEN_TYPE
     value?: Set<string>
-    parse: (
-        tokens: Token[],
-        scope: Scope,
-        parse: NestedValueParser,
-    ) => ValueParseResult
+    parse: (tokens: Token[], parse: NestedValueParser) => ValueParseResult
 }
 
 export interface ComposingTokenParser {
@@ -20,7 +16,6 @@ export interface ComposingTokenParser {
     parse: (
         node: Evaluable,
         tokens: Token[],
-        scope: Scope,
         parse: NestedValueParser,
     ) => ValueParseResult
 }

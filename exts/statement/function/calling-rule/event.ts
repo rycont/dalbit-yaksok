@@ -108,7 +108,7 @@ export function createEventSubscriptionRules(
 
     return {
         sr: [],
-        rd: [rdRule],
+        statement: [rdRule],
         value: [],
     }
 }

@@ -1,10 +1,4 @@
-import type {
-    ValueType,
-    RDRule,
-    RunFrame,
-    StartingTokenParser,
-    ComposingTokenParser,
-} from '@dalbit-yaksok/core'
+import type { ValueType, RDRule, RunFrame } from '@dalbit-yaksok/core'
 
 export enum CapabilityType {
     FFI = 'FFI',
@@ -16,7 +10,6 @@ export enum CapabilityType {
 interface Capability {
     [CapabilityType.FFI]?: FFICapability[]
     [CapabilityType.Statement]?: StatementCapability
-    [CapabilityType.Value]?: ValueCapability
     [CapabilityType.File]?: FileCapability
 }
 
@@ -32,11 +25,6 @@ export interface FFICapability {
 }
 
 export type StatementCapability = RDRule[]
-
-export interface ValueCapability {
-    starters?: StartingTokenParser[]
-    compounds?: ComposingTokenParser[]
-}
 
 export type FileCapability = {
     fileName: string

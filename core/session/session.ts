@@ -12,7 +12,6 @@ import {
     type RuntimeContext,
     RunFrame,
     SlotKey,
-    attachMentionBuilder,
     createModuleSlot,
     createRunFrame,
     createRuleList,
@@ -83,20 +82,6 @@ export class YaksokSession {
         this.globalScope = new Scope({ session: this })
         this.globalScope.ruleList = createRuleList()
         this.globalFrame = createRunFrame(this.globalScope, null)
-    }
-
-    // 실행이 끝난 파일을 '@파일이름' 슬롯과 모듈 값으로 전역 환경에 등록한다.
-    public registerExecutedModule(
-        fileName: string,
-        scope: Scope,
-        frame: RunFrame,
-    ): void {
-        const moduleSlot = createModuleSlot(fileName, scope)
-        const slotKey = this.globalScope.addSlot(moduleSlot)
-        attachMentionBuilder(moduleSlot, slotKey, fileName)
-        attachMentionBlockCall(moduleSlot, slotKey)
-
-        this.globalFrame.set(slotKey, new ModuleObject(scope, frame))
     }
 
     addModule(moduleName: string, code: string): CodeFile {

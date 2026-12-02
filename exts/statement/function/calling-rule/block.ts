@@ -108,7 +108,7 @@ export function createBlockRule(
     // })
 
     return {
-        rd: [rdRule],
+        statement: [rdRule],
         sr: [],
         value: [],
     }

@@ -17,9 +17,7 @@ export function createCallingRules(
 
     if (!isTrailingParameters) {
         return {
-            sr: [],
-            rd: [],
-            value: [],
+            statement: [],
         }
     }
 
@@ -28,9 +26,7 @@ export function createCallingRules(
     return concatRuleList([
         blockRule,
         {
-            sr: [],
-            rd: [],
-            value: [],
+            statement: [],
         },
     ])
 }

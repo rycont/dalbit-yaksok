@@ -1,6 +1,5 @@
 import {
     TokenLine,
-    Evaluable,
     IncompleteEvaluable,
     Statement,
     parseValue,
@@ -20,7 +19,7 @@ export function parseStatement(lines: TokenLine[], scope: Scope): Statement[] {
     const parsed =
         scope
             .getRuleListStack()
-            .flatMap((ruleList) => ruleList.rd)
+            .flatMap((ruleList) => ruleList.statement)
             .map((rdRule) => createStatement(rdRule, lines, scope))
             .find((p) => p !== null) ||
         createStatement(Evaluator.SRFallback, lines, scope)!
@@ -93,19 +92,21 @@ function createStatement(
                 return new EmptyEvaluable(scope)
             }
 
-            const partialNodes: Evaluable[] = []
+            const builderPatterns = scope
+                .enumerateParent()
+                .flatMap((s) => s.builderPatterns)
+                .toArray()
 
-            for (const [node, leftTokens] of parseValue(scope, valueTokens)) {
+            for (const [node, leftTokens] of parseValue(
+                builderPatterns,
+                valueTokens,
+            )) {
                 if (leftTokens.length === 0) {
                     return node
                 }
-
-                if (partialNodes.length < 10) {
-                    partialNodes.push(node)
-                }
             }
 
-            return new IncompleteEvaluable(partialNodes, valueTokens)
+            return new IncompleteEvaluable([], valueTokens)
         },
     }
 

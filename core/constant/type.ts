@@ -5,7 +5,6 @@ import type {
     Evaluable,
     Scope,
     Block,
-    ValueCapability,
 } from '@dalbit-yaksok/core'
 
 export type Brand<K, T> = K & { __brand: T }
@@ -40,7 +39,5 @@ export interface FactoryResult {
 }
 
 export interface RuleList {
-    sr: never[]
-    rd: RDRule[]
-    value: ValueCapability[]
+    statement: RDRule[]
 }

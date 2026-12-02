@@ -8,7 +8,6 @@ import {
 import { j } from '@dalbit-yaksok/pattern'
 import { ListLoop } from './node'
 import { createItemIndicatorSlot } from './slot'
-import { attachReferenceBuilder } from '../../variable/slot'
 
 const patternA = j
     .type<Token[]>()
@@ -72,7 +71,6 @@ const grammer: RDRule = {
 
         const slot = createItemIndicatorSlot(loopIndex.name)
         const slotKey = bodyScope.addSlot(slot)
-        attachReferenceBuilder(slot, bodyScope, slotKey, loopIndex.name)
 
         const [bodyTokens, bodyConsumed] = lineConsumed.block.consume()
         const body = parse.statement(bodyTokens, bodyScope)

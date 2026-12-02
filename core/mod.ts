@@ -15,7 +15,6 @@ export * from './value/indexed.ts'
 export * from './value/list.ts'
 export * from './value/python.ts'
 export * from './value/tuple.ts'
-export * from './value/module.ts'
 
 export * from './node/base.ts'
 export * from './extension/extension.ts'

@@ -1,9 +1,7 @@
 import {
     AlreadyDefinedFunctionError,
-    Buildable,
     CapabilityType,
     MissingStatementBody,
-    Node,
     Scope,
     TOKEN_TYPE,
     UnexpectedTokenError,
@@ -13,8 +11,6 @@ import type { Extension, Token, RDRule } from '@dalbit-yaksok/core'
 import { j } from '@dalbit-yaksok/pattern'
 import { extractSignature } from './extract-signature.ts'
 import { FunctionDeclareHeader } from './node/header.ts'
-import { createCallingRules } from './calling-rule/create.ts'
-import { createInvokingArgumentsFactory } from './calling-rule/pattern.ts'
 import { functionValueCapability } from './calling-rule/value.ts'
 import { FunctionInvoke } from './node/invoke.ts'
 import { FunctionPartType } from './type.ts'
@@ -26,7 +22,6 @@ import {
     createFunctionSlot,
     createParameterSlot,
 } from './slot.ts'
-import { attachReferenceBuilder } from '../variable/slot.ts'
 
 export * from './error/no-static.ts'
 export * from './error/missing-required.ts'
@@ -141,7 +136,6 @@ const functionGrammer: RDRule = {
             header.signature.parameterScheme.map((p) => {
                 const slot = createParameterSlot(p.name)
                 const key = subscope.addSlot(slot)
-                attachReferenceBuilder(slot, subscope, key, p.name)
 
                 return [p, key]
             }),
@@ -166,59 +160,28 @@ const functionGrammer: RDRule = {
 
         const slotKey = scope.addSlot(runnableSlot)
 
-        runnableSlot.pattern = signatureResult.signature.headerParts.map(
-            (part) => {
-                if (part.type === FunctionPartType.static) {
-                    return new Set(
-                        part.names
-                            .filter((t) => t.type === TOKEN_TYPE.IDENTIFIER)
-                            .map((t) => t.value),
-                    )
-                }
+        const pattern = signatureResult.signature.headerParts.map((part) => {
+            if (part.type === FunctionPartType.static) {
+                return new Set(
+                    part.names
+                        .filter((t) => t.type === TOKEN_TYPE.IDENTIFIER)
+                        .map((t) => t.value),
+                )
+            }
 
-                return parameterSlots.get(part.params[0])!
+            return parameterSlots.get(part.params[0])!
+        })
+
+        scope.addBuilderPattern({
+            pattern,
+            build(args) {
+                return new FunctionInvoke(subscope, slotKey, args, tokens)
             },
-        )
-
-        runnableSlot.invoke = (callScope, matchedNodes, tokens) => {
-            const invokingArgumentsFactory = createInvokingArgumentsFactory(
-                callScope,
-                signatureResult.signature,
-                parameterSlots,
-            )
-
-            return new FunctionInvoke(
-                callScope,
-                slotKey,
-                invokingArgumentsFactory(matchedNodes),
-                tokens,
-            )
-        }
-
-        // 슬롯 탐색기가 패턴을 맞추면 이 빌더가 호출 노드를 만든다.
-        // 인자 자리에는 맞춰진 값이 들어오고, 정적 이름 자리는 팩토리가
-        // 읽지 않으므로 빈 더미로 채운다. 스코프와 키는 등록 시점의 클로저가
-        // 담고, 소비된 토큰은 탐색기가 만든 뒤 노드에 채운다.
-        runnableSlot[Buildable] = (valueMap) => {
-            const matchedNodes = runnableSlot.pattern!.map((unit) =>
-                typeof unit === 'symbol'
-                    ? (valueMap?.get(unit) as Node)
-                    : ({ tokens: [] } as unknown as Node),
-            )
-
-            return runnableSlot.invoke!(scope, matchedNodes, [])
-        }
-
-        const callingRules = createCallingRules(
-            signatureResult.signature,
-            scope,
-            slotKey,
-            parameterSlots,
-        )
+        })
 
         if (testResult.type === '약속') {
             const [bodyTokens, bodyConsumed] = headerConsumed.block.consume()
-            scope.addRuleList(callingRules)
+            // scope.addRuleList(callingRules)
 
             const body = parse.statement(bodyTokens, subscope)
 

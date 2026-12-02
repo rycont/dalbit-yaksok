@@ -7,14 +7,21 @@ import {
     Slot,
     Brand,
     EmptyValue,
+    SlotPattern,
+    Evaluable,
 } from '@dalbit-yaksok/core'
 
 export type SlotKey = Brand<symbol, 'SlotKey'>
+export interface BuilderPattern {
+    pattern: SlotPattern
+    build(args: Map<SlotKey, Evaluable>): Evaluable
+}
 
 export class Scope {
     parent: Scope | null
 
     public slots = new Map<SlotKey, Slot>()
+    public builderPatterns: readonly BuilderPattern[] = []
 
     public readonly id: string = crypto.randomUUID()
 
@@ -41,13 +48,9 @@ export class Scope {
             this.codeFile = config.codeFile
             this.session = config.session
 
-            const extendedRules = {
-                rd: config.session.extensions.flatMap(
+            const extendedRules: RuleList = {
+                statement: config.session.extensions.flatMap(
                     (e) => e.capabilties.Grammer || [],
-                ),
-                sr: [],
-                value: config.session.extensions.flatMap(
-                    (e) => e.capabilties.Value || [],
                 ),
             }
 
@@ -58,9 +61,7 @@ export class Scope {
             this.codeFile = config.parent.codeFile
 
             this.ruleList = {
-                rd: [],
-                sr: [],
-                value: [],
+                statement: [],
             }
         }
     }
@@ -112,14 +113,8 @@ export class Scope {
         this.ruleList = concatRuleList([this.ruleList, ruleList])
     }
 
-    // 안쪽 스코프부터 [슬롯 키, 슬롯, 정의된 스코프]를보낸다. 패턴 기반
-    // 탐색이 모든 슬롯을 같은 순서로 순회하게 하는 공통 열거다.
-    public *enumerateSlots(): Generator<[SlotKey, Slot, Scope]> {
-        for (const current of this.enumerateParent()) {
-            for (const [key, slot] of current.slots.entries()) {
-                yield [key, slot, current]
-            }
-        }
+    public addBuilderPattern(builderPattern: BuilderPattern) {
+        this.builderPatterns = this.builderPatterns.concat(builderPattern)
     }
 
     public *enumerateParent(): Generator<Scope> {
