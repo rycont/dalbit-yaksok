@@ -11,11 +11,14 @@ import {
     StartingTokenParser,
     ValueParseResult,
 } from './rule'
+import { dictStarter } from './rules/dict'
 import { indexComposer } from './rules/index'
 import { listStarter } from './rules/list'
 import { numberStarter } from './rules/number'
-import { operators } from './rules/operator'
+import { keywordOperators, operators } from './rules/operator'
+import { parenthesisStarter } from './rules/parenthesis'
 import { stringStarters } from './rules/string'
+import { typeOfComposer } from './rules/typeof'
 
 type ValueParserCaller = StartingTokenParser | ComposingTokenParser
 
@@ -23,8 +26,15 @@ const starters: StartingTokenParser[] = [
     numberStarter,
     ...stringStarters,
     listStarter,
+    dictStarter,
+    parenthesisStarter,
 ]
-const composers: ComposingTokenParser[] = [operators, indexComposer]
+const composers: ComposingTokenParser[] = [
+    operators,
+    keywordOperators,
+    indexComposer,
+    typeOfComposer,
+]
 
 export function* parseValue(
     builders: readonly BuilderPattern[],
@@ -90,8 +100,8 @@ export function* parseValue(
         }
 
         for (const composer of composers) {
-            // 같은 값 후보를 이어 붙이는 동안에는 이 호출의 caller를 유지한다.
-            if (composer === caller && composer.sequential) {
+            // 같은 파싱 함수를 공유하는 연산자는 하나의 수식으로 이어 붙인다.
+            if (composer.sequential && composer.parse === caller?.parse) {
                 continue
             }
 
@@ -147,10 +157,40 @@ function* parseBuildPattern(
                 yield [newArgsMap, unparsedTokens]
             }
         }
-    } else if (
-        tokens[0].type === TOKEN_TYPE.IDENTIFIER &&
-        firstPattern.has(tokens[0].value)
-    ) {
-        yield* parseBuildPattern(pattern.slice(1), tokens.slice(1), parse)
+    } else {
+        const [token, ...rest] = tokens
+        if (token.type !== TOKEN_TYPE.IDENTIFIER) {
+            return
+        }
+
+        if (firstPattern.has(token.value)) {
+            yield* parseBuildPattern(pattern.slice(1), rest, parse)
+            return
+        }
+
+        if (pattern.length !== 1) {
+            return
+        }
+
+        for (const prefix of firstPattern) {
+            if (!prefix || !token.value.startsWith(prefix)) {
+                continue
+            }
+
+            yield [
+                new Map(),
+                [
+                    {
+                        ...token,
+                        value: token.value.slice(prefix.length),
+                        position: {
+                            ...token.position,
+                            column: token.position.column + prefix.length,
+                        },
+                    },
+                    ...rest,
+                ],
+            ]
+        }
     }
 }
