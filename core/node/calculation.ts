@@ -87,7 +87,7 @@ export class NotExpression extends Evaluable<Evaluable> {
 export class Formula extends Evaluable<(Evaluable | Operator)[]> {
     static override friendlyName = '계산식'
 
-    public parsingErrors: YaksokError[] = []
+    public override parsingErrors: YaksokError[] = []
 
     constructor(
         terms: (Evaluable | Operator)[],

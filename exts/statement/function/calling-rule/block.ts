@@ -11,6 +11,7 @@ import {
     SlotKey,
     Scope,
     Evaluable,
+    EmptyLiteral,
     RuleList,
     RDFactory,
     UnexpectedArgumentError,
@@ -22,8 +23,8 @@ import {
 } from '../type.ts'
 import { j } from '@dalbit-yaksok/pattern'
 
-import { FunctionInvoke } from '../mod.ts'
-import { InvokingArguments } from '../node/arguments.ts'
+import { MissingRequiredArgumentError } from '../error/missing-required.ts'
+import { FunctionInvoke } from '../node/invoke.ts'
 
 export function createBlockRule(
     scope: Scope,
@@ -66,21 +67,36 @@ export function createBlockRule(
             parameterSlots,
         )
 
-        const invokingArguments = new InvokingArguments(
-            scope,
-            signature.parameterScheme,
-            parameterSlots,
-            parameterExtraction.parameters,
-            line.validTokens,
-            parameterExtraction.parsingErrors,
-        )
-
+        const { parameters, parsingErrors } = parameterExtraction
         const nodeInstance = new FunctionInvoke(
             scope,
             slotKey,
-            invokingArguments,
+            parameters,
             line.validTokens,
         )
+        const missing: string[] = []
+        for (const [parameter, key] of parameterSlots) {
+            if (!parameters.has(key)) {
+                if (parameter.optional) {
+                    parameters.set(key, new EmptyLiteral())
+                } else {
+                    missing.push(parameter.name)
+                }
+            }
+        }
+        if (missing.length > 0) {
+            nodeInstance.parsingErrors.push(
+                new MissingRequiredArgumentError({
+                    tokens: line.validTokens,
+                    resource: { names: missing },
+                    scope,
+                }),
+            )
+        }
+        for (const error of parsingErrors) {
+            error.scope = scope
+            nodeInstance.parsingErrors.push(error)
+        }
 
         return {
             instance: new Evaluator(scope, nodeInstance, line.validTokens),
@@ -109,8 +125,6 @@ export function createBlockRule(
 
     return {
         statement: [rdRule],
-        sr: [],
-        value: [],
     }
 }
 

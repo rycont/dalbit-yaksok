@@ -14,6 +14,7 @@
         "@dalbit-yaksok/statement-function": "workspace:*",
         "@dalbit-yaksok/statement-loop": "workspace:*",
         "@dalbit-yaksok/statement-print": "workspace:*",
-        "@dalbit-yaksok/statement-variable": "workspace:*"
+        "@dalbit-yaksok/statement-variable": "workspace:*",
+        "xstate": "5.32.6"
     }
 }

@@ -14,7 +14,7 @@ export class Mention extends Evaluable {
         private fileName: string,
         private instance: Evaluable,
         private moduleSlotKey: SlotKey,
-        public tokens: Token[],
+        public override tokens: Token[],
     ) {
         super()
     }

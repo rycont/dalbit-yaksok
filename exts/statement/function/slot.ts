@@ -18,7 +18,6 @@ export function createFunctionSlot(name: string): FunctionSlot {
     return {
         type: FUNCTION_SLOT_TYPE,
         name: name,
-        pattern: null,
     }
 }
 
@@ -51,6 +50,5 @@ export function createCallbackFunctionSlot(): CallbackFunctionSlot {
     return {
         type: CALLBACK_FUNCTION_SLOT_TYPE,
         name: null,
-        pattern: null,
     }
 }

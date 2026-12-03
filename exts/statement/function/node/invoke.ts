@@ -21,7 +21,7 @@ export class FunctionInvoke extends Evaluable {
     public [ReferenceSlot]: SlotKey
 
     constructor(
-        public scope: Scope,
+        public override scope: Scope,
         referenceSlot: SlotKey,
         public readonly args: Map<SlotKey, Evaluable>,
         public override tokens: Token[],
@@ -87,6 +87,10 @@ export class FunctionInvoke extends Evaluable {
     }
 
     override validate(): YaksokError[] {
-        return this.parsingErrors
+        return this.args
+            .values()
+            .flatMap((value) => value.validate())
+            .toArray()
+            .concat(this.parsingErrors)
     }
 }

@@ -31,7 +31,7 @@ export class Sequence extends Node {
         super()
     }
 
-    validate(): YaksokError[] {
+    override validate(): YaksokError[] {
         return this.parsingErrors
     }
 }

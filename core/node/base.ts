@@ -65,11 +65,11 @@ export class Evaluable<
 }
 
 export class IncompleteEvaluable extends Evaluable<Node[]> {
-    public parsingErrors: YaksokError[] = []
+    public override parsingErrors: YaksokError[] = []
 
     constructor(
-        public subnode: Node[],
-        public tokens: Token[] = subnode.flatMap((n) => n.tokens),
+        public override subnode: Node[],
+        public override tokens: Token[] = subnode.flatMap((n) => n.tokens),
     ) {
         super()
     }
@@ -90,7 +90,7 @@ export class EmptyEvaluable extends Evaluable {
     public part!: string
     public assist!: string
 
-    constructor(public scope: Scope) {
+    constructor(public override scope: Scope) {
         super()
     }
 
@@ -104,7 +104,7 @@ export class Identifier extends Evaluable {
     public [ReferenceSlot]!: SlotKey | null
 
     constructor(
-        public scope: Scope,
+        public override scope: Scope,
         slotKey: SlotKey | null,
         public override value: string,
         public override tokens: Token[],
@@ -228,9 +228,9 @@ export class Expression<
 
 export class StatementCaller extends Evaluable {
     constructor(
-        public scope: Scope,
+        public override scope: Scope,
         public toStatement: RDRule['factory'],
-        public tokens: Token[],
+        public override tokens: Token[],
     ) {
         super()
     }

@@ -11,12 +11,18 @@ import {
     StartingTokenParser,
     ValueParseResult,
 } from './rule'
+import { listStarter } from './rules/list'
 import { numberStarter } from './rules/number'
 import { operators } from './rules/operator'
+import { stringStarters } from './rules/string'
 
 type ValueParserCaller = StartingTokenParser | ComposingTokenParser
 
-const starters: StartingTokenParser[] = [numberStarter]
+const starters: StartingTokenParser[] = [
+    numberStarter,
+    ...stringStarters,
+    listStarter,
+]
 const composers: ComposingTokenParser[] = [operators]
 
 export function* parseValue(

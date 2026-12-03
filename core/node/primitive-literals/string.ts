@@ -3,7 +3,6 @@ import {
     Expression,
     PlusOperator,
     RunFrame,
-    Scope,
     StringValue,
     Token,
     UnexpectedCharError,
@@ -13,14 +12,6 @@ import {
 
 export class StringStaticPart extends Expression {
     static override friendlyName = '문자'
-
-    constructor(
-        public scope: Scope,
-        content: string,
-        tokens: Token[],
-    ) {
-        super(content, tokens)
-    }
 
     override validate(): YaksokError[] {
         return this.tokens
@@ -45,7 +36,6 @@ export class StringPartSequence extends Evaluable<
     static override friendlyName = '문자'
 
     constructor(
-        public scope: Scope,
         content: (StringStaticPart | Evaluable | Expression)[],
         public override tokens: Token[],
     ) {
@@ -66,7 +56,7 @@ export class StringPartSequence extends Evaluable<
 
         const result = parts.reduce<Promise<ValueType>>(
             async (acc, current) => {
-                return await new PlusOperator(this.scope, []).call(
+                return await new PlusOperator(runFrame.scope, []).call(
                     () => Promise.resolve(acc),
                     () => Promise.resolve(current.toStringValue()),
                 )
