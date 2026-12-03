@@ -6,10 +6,16 @@ import type { NestedValueParser } from './rule'
 type TokenEdge = {
     pattern?: Matcher<ChainShapeBase>
     target: string
-    capture?: boolean
+    record?: true | string
 }
 
-type Rule = TokenEdge | { parse: 'evaluable'; terminate: readonly TokenEdge[] }
+type Rule =
+    | TokenEdge
+    | {
+          parse: 'evaluable'
+          record?: true | string
+          terminate: readonly TokenEdge[]
+      }
 type States = Record<string, readonly Rule[] | null>
 
 type ReadEvent = {
@@ -19,18 +25,25 @@ type ReadEvent = {
     value?: Evaluable
 }
 
-type Capture = { value: Evaluable } | { token: Token }
+type Entry =
+    | { type: 'token'; token: Token }
+    | { type: 'evaluable'; evaluable: Evaluable }
+
+type Records = Record<string, Entry[]>
 
 const parser = setup({
     types: {} as {
         input: Token[]
-        context: { rest: Token[]; captures: Capture[] }
+        context: { rest: Token[]; records: Records }
         events: ReadEvent
     },
 })
 
 export const p = {
-    target: (target: string): readonly Rule[] => [{ target }],
+    target: (
+        target: string,
+        options?: { record?: true | string },
+    ): readonly Rule[] => [{ target, ...options }],
     match: (rules: readonly Rule[]) => rules,
     terminate: null,
 }
@@ -45,16 +58,16 @@ export function createParserMachine(initial: string, states: States) {
                       READ: rules.flatMap((rule) =>
                           'parse' in rule
                               ? rule.terminate.map((edge) =>
-                                    readEdge(edge, true),
+                                    readEdge(name, edge, true, rule.record),
                                 )
-                              : [readEdge(rule, false)],
+                              : [readEdge(name, rule, false)],
                       ),
                   },
               },
     ])
 
     const machine = parser.createMachine({
-        context: ({ input }) => ({ rest: input, captures: [] }),
+        context: ({ input }) => ({ rest: input, records: {} }),
         initial,
         states: Object.fromEntries(stateEntries),
     })
@@ -67,7 +80,7 @@ function runParserMachine(
     machine: ReturnType<typeof parser.createMachine>,
     tokens: Token[],
     parse: NestedValueParser,
-): { captures: Capture[]; consumed: Token[]; rest: Token[] } | undefined {
+): { records: Records; consumed: Token[]; rest: Token[] } | undefined {
     let [state] = initialTransition(machine, tokens)
 
     while (state.status !== 'done') {
@@ -108,15 +121,24 @@ function runParserMachine(
         state = next
     }
 
-    const { captures, rest } = state.context
+    const { records, rest } = state.context
     return {
-        captures,
+        records,
         consumed: tokens.slice(0, tokens.length - rest.length),
         rest,
     }
 }
 
-function readEdge({ pattern, target, capture }: TokenEdge, needsValue: boolean) {
+function readEdge(
+    source: string,
+    { pattern, target, record }: TokenEdge,
+    needsValue: boolean,
+    recordValue?: true | string,
+) {
+    const transitionKey = `${source}-${target}`
+    const tokenKey = record === true ? transitionKey : record
+    const valueKey = recordValue === true ? transitionKey : recordValue
+
     return {
         target,
         guard: ({ event }: { event: ReadEvent }) =>
@@ -124,12 +146,29 @@ function readEdge({ pattern, target, capture }: TokenEdge, needsValue: boolean) 
             (!pattern || pattern.func(pattern.id, event.token) !== false),
         actions: parser.assign({
             rest: ({ event }) => event.rest,
-            captures: ({ context, event }) => {
-                const captures = event.value
-                    ? [...context.captures, { value: event.value }]
-                    : context.captures
-                return capture ? [...captures, { token: event.token }] : captures
+            records: ({ context, event }) => {
+                let records = context.records
+                if (valueKey !== undefined && event.value) {
+                    records = appendRecord(records, valueKey, {
+                        type: 'evaluable',
+                        evaluable: event.value,
+                    })
+                }
+                if (tokenKey !== undefined) {
+                    records = appendRecord(records, tokenKey, {
+                        type: 'token',
+                        token: event.token,
+                    })
+                }
+                return records
             },
         }),
+    }
+}
+
+function appendRecord(records: Records, key: string, entry: Entry) {
+    return {
+        ...records,
+        [key]: [...(Object.hasOwn(records, key) ? records[key] : []), entry],
     }
 }

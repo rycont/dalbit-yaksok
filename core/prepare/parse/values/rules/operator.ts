@@ -18,7 +18,7 @@ import {
 } from '../../../../mod'
 import type { Operator, Scope, Token } from '../../../../mod'
 
-import { ComposingTokenParser } from '../rule'
+import type { ComposingTokenParser } from '../rule'
 
 type OperatorClass = new (scope: Scope | undefined, tokens: Token[]) => Operator
 

@@ -5,14 +5,15 @@ import type { StartingTokenParser } from '../rule'
 const parseList = createParserMachine('open', {
     open: p.target('value'),
     value: p.match([
-        { pattern: t.CLOSING_BRACKET(']'), target: 'close' },
+        { pattern: t.CLOSING_BRACKET(']'), target: 'close', record: true },
         { pattern: t.NEW_LINE_IN_SEQUENCE(), target: 'value' },
         {
             parse: 'evaluable',
+            record: 'items',
             terminate: [
                 { pattern: t.COMMA(), target: 'value' },
                 { pattern: t.NEW_LINE_IN_SEQUENCE(), target: 'value' },
-                { pattern: t.CLOSING_BRACKET(']'), target: 'close' },
+                { pattern: t.CLOSING_BRACKET(']'), target: 'close', record: true },
             ],
         },
     ]),
@@ -28,15 +29,18 @@ export const listStarter: StartingTokenParser = {
             return
         }
 
-        const { captures, consumed, rest } = result
-        const values = captures.flatMap((part) =>
-            'value' in part ? [part.value] : [],
+        const { records, consumed, rest } = result
+        const values = (records.items ?? []).flatMap((entry) =>
+            entry.type === 'evaluable' ? [entry.evaluable] : [],
         )
-        const bracket = consumed[consumed.length - 1]
+        const bracket = records['value-close']?.[0]
+        if (bracket?.type !== 'token') {
+            return
+        }
         yield [
             new ListLiteral(
                 values,
-                new Expression(bracket.value, [bracket]),
+                new Expression(bracket.token.value, [bracket.token]),
                 consumed,
             ),
             rest,

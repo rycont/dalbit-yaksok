@@ -22,15 +22,16 @@ export const stringStarters: StartingTokenParser[] = [
     TOKEN_TYPE.SINGLE_QUOTE,
 ].map((tokenType): StartingTokenParser => {
     const parseString = createParserMachine('open', {
-        open: p.target('text'),
+        open: p.target('text', { record: true }),
         text: p.match([
-            { pattern: t.STATIC_STRING(), target: 'text', capture: true },
+            { pattern: t.STATIC_STRING(), target: 'text', record: 'content' },
             { pattern: t.OPENING_BRACKET('{'), target: 'interpolation' },
-            { pattern: t[tokenType](), target: 'close' },
+            { pattern: t[tokenType](), target: 'close', record: true },
         ]),
         interpolation: p.match([
             {
                 parse: 'evaluable',
+                record: 'content',
                 terminate: [
                     { pattern: t.CLOSING_BRACKET('}'), target: 'text' },
                 ],
@@ -46,12 +47,15 @@ export const stringStarters: StartingTokenParser[] = [
             if (!result) {
                 return
             }
-            const { captures, consumed, rest } = result
-            const open = consumed[0]
-            const close = consumed[consumed.length - 1]
-            const parts = captures.map((part) => {
-                if ('value' in part) {
-                    return part.value
+            const { records, consumed, rest } = result
+            const open = records['open-text']?.[0]
+            const close = records['text-close']?.[0]
+            if (open?.type !== 'token' || close?.type !== 'token') {
+                return
+            }
+            const parts = (records.content ?? []).map((part) => {
+                if (part.type === 'evaluable') {
+                    return part.evaluable
                 }
                 const token = part.token
                 const text = token.value.replace(
@@ -63,9 +67,9 @@ export const stringStarters: StartingTokenParser[] = [
             yield [
                 new StringPartSequence(
                     [
-                        new Expression(open.value, [open]),
+                        new Expression(open.token.value, [open.token]),
                         ...parts,
-                        new Expression(close.value, [close]),
+                        new Expression(close.token.value, [close.token]),
                     ],
                     consumed,
                 ),
