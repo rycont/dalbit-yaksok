@@ -1,11 +1,13 @@
 import {
     Evaluable,
+    EvaluableCapability,
+    EvaluableObject,
+    Node,
+    RunFrame,
     StringValue,
     Token,
     ValueType,
     YaksokError,
-    Node,
-    RunFrame,
 } from '@dalbit-yaksok/core'
 
 export class EOL extends Node {
@@ -20,18 +22,26 @@ export class EOL extends Node {
     }
 }
 
-export class TypeOf extends Evaluable<Evaluable> {
+export class TypeOf extends Node implements EvaluableObject {
+    public subnode: EvaluableObject
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '값 종류'
 
     constructor(
-        value: Evaluable,
+        value: EvaluableObject,
         public override tokens: Token[],
     ) {
         super()
         this.subnode = value
     }
 
-    override async execute(runFrame: RunFrame): Promise<StringValue> {
+    async execute(runFrame: RunFrame): Promise<StringValue> {
         const evaluated = await this.subnode.execute(runFrame)
 
         return new StringValue(

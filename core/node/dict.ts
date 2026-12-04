@@ -1,21 +1,24 @@
 import {
     BrokenBracketError,
     Evaluable,
+    EvaluableCapability,
+    EvaluableObject,
     Expression,
     IndexedValue,
+    Node,
+    RunFrame,
     Token,
     ValueType,
     YaksokError,
-    RunFrame,
 } from '@dalbit-yaksok/core'
 import { blue } from '../util/terminal.ts'
 
-export class KeyValuePair extends Expression<Evaluable> {
+export class KeyValuePair extends Expression<EvaluableObject> {
     static override friendlyName = '키-값 쌍'
 
     constructor(
         public key: string | number,
-        entry: Evaluable,
+        entry: EvaluableObject,
         public override tokens: Token[] = [],
     ) {
         super(String(key), tokens)
@@ -35,7 +38,15 @@ export class KeyValuePairSequence extends Expression<KeyValuePair[]> {
     }
 }
 
-export class DictLiteral extends Evaluable<KeyValuePair[]> {
+export class DictLiteral extends Node implements EvaluableObject {
+    public subnode: KeyValuePair[]
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '사전'
 
     constructor(
@@ -65,7 +76,7 @@ export class DictLiteral extends Evaluable<KeyValuePair[]> {
         return errors.concat(bracketErrors)
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
+    async execute(runFrame: RunFrame): Promise<ValueType> {
         const evaluatedEntries = new Map(
             await Promise.all(
                 this.subnode.map(

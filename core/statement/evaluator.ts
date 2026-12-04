@@ -1,6 +1,5 @@
 import {
-    Evaluable,
-    hasReferenceSlot,
+    EvaluableObject,
     RDRule,
     ReferenceSlot,
     RunFrame,
@@ -10,16 +9,17 @@ import {
     Token,
     UnparsableStatementError,
     YaksokError,
+    hasReferenceSlot,
 } from '@dalbit-yaksok/core'
 
 export const StandaloneExpression = Symbol('StandaloneExpression')
 
-export type StandaloneExpression = Evaluable & {
+export type StandaloneExpression = EvaluableObject & {
     readonly [StandaloneExpression]: true
 }
 
 export function isStandaloneExpression(
-    expression: Evaluable,
+    expression: EvaluableObject,
 ): expression is StandaloneExpression {
     return (
         StandaloneExpression in expression &&

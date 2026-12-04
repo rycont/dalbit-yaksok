@@ -1,6 +1,6 @@
 import { parseBuildPattern, parseValue } from '@dalbit-yaksok/core'
 import type {
-    Evaluable,
+    EvaluableObject,
     FactoryParsers,
     RDRule,
     Scope,
@@ -14,7 +14,7 @@ export function createBlockCallRule(
     name: string,
     pattern: SlotPattern,
     build: (
-        args: Map<SlotKey, Evaluable>,
+        args: Map<SlotKey, EvaluableObject>,
         head: TokenLine,
         body: TokenLine[],
         parse: FactoryParsers,

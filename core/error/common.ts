@@ -1,7 +1,7 @@
 import {
     CodeFile,
     Scope,
-    Evaluable,
+    EvaluableObject,
     Expression,
     Node,
     Operator,
@@ -60,8 +60,8 @@ export class YaksokError<T = unknown> extends Error {
     }
 }
 
-export function evaluableToText(evaluable: Evaluable) {
-    let text = (evaluable.constructor as typeof Evaluable).friendlyName
+export function evaluableToText(evaluable: EvaluableObject) {
+    let text = (evaluable.constructor as typeof Node).friendlyName
 
     try {
         text = bold(blue(evaluable.toPrint())) + dim(`(${text})`)

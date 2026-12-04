@@ -1,6 +1,6 @@
 import {
     Block,
-    Evaluable,
+    EvaluableObject,
     Token,
     YaksokError,
     Scope,
@@ -25,7 +25,7 @@ export class SubscribeEvent implements Statement {
         referenceSlot: SlotKey,
         private callbackSlotKey: SlotKey,
         private readonly body: Block,
-        private readonly args: Map<SlotKey, Evaluable>,
+        private readonly args: Map<SlotKey, EvaluableObject>,
         public readonly tokens: Token[],
     ) {
         this[ReferenceSlot] = referenceSlot

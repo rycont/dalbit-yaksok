@@ -1,10 +1,10 @@
 import {
-    Evaluable,
-    Token,
-    Scope,
-    YaksokError,
-    Statement,
+    EvaluableObject,
     RunFrame,
+    Scope,
+    Statement,
+    Token,
+    YaksokError,
 } from '@dalbit-yaksok/core'
 
 export class Print implements Statement {
@@ -13,7 +13,7 @@ export class Print implements Statement {
 
     constructor(
         public scope: Scope,
-        private value: Evaluable,
+        private value: EvaluableObject,
         public tokens: Token[],
     ) {}
 

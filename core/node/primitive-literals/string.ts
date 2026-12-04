@@ -1,6 +1,9 @@
 import {
     Evaluable,
+    EvaluableCapability,
+    EvaluableObject,
     Expression,
+    Node,
     PlusOperator,
     RunFrame,
     StringValue,
@@ -8,6 +11,8 @@ import {
     UnexpectedCharError,
     ValueType,
     YaksokError,
+    evaluate,
+    isEvaluable,
 } from '@dalbit-yaksok/core'
 
 export class StringStaticPart extends Expression {
@@ -30,27 +35,37 @@ export class StringStaticPart extends Expression {
     }
 }
 
-export class StringPartSequence extends Evaluable<
-    (StringStaticPart | Evaluable)[]
-> {
+export class StringPartSequence extends Node implements EvaluableObject {
+    public subnode: (StringStaticPart | EvaluableObject | Expression)[]
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '문자'
 
     constructor(
-        content: (StringStaticPart | Evaluable | Expression)[],
+        content: (StringStaticPart | EvaluableObject | Expression)[],
         public override tokens: Token[],
     ) {
         super()
         this.subnode = content
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
+    async execute(runFrame: RunFrame): Promise<ValueType> {
         const parts = await Promise.all(
-            this.subnode.slice(1, -1).map((n) => {
+            this.subnode.slice(1, -1).map(async (n): Promise<ValueType> => {
                 if (n instanceof StringStaticPart) {
-                    return Promise.resolve(new StringValue(n.value))
+                    return new StringValue(n.value)
                 }
 
-                return n.execute(runFrame)
+                if (isEvaluable(n)) {
+                    return await evaluate(n, runFrame)
+                }
+
+                return new StringValue('')
             }),
         )
 
@@ -67,7 +82,7 @@ export class StringPartSequence extends Evaluable<
         return result
     }
 
-    public static isBroken(content: (Expression | Evaluable)[]): boolean {
+    public static isBroken(content: (Expression | EvaluableObject)[]): boolean {
         return content.some(
             (p, index) =>
                 p instanceof Expression &&

@@ -1,12 +1,12 @@
 import {
-    assignerToOperatorMap,
-    Evaluable,
+    EvaluableObject,
     IndexFetch,
+    RunFrame,
+    Scope,
     Statement,
     Token,
     YaksokError,
-    RunFrame,
-    Scope,
+    assignerToOperatorMap,
 } from '@dalbit-yaksok/core'
 
 export class SetToIndex implements Statement {
@@ -16,7 +16,7 @@ export class SetToIndex implements Statement {
     constructor(
         public scope: Scope,
         public readonly target: IndexFetch,
-        private readonly value: Evaluable,
+        private readonly value: EvaluableObject,
         private readonly operator: string,
         public readonly tokens: Token[],
     ) {}

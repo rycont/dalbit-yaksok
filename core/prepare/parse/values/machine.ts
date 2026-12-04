@@ -1,4 +1,4 @@
-import type { Evaluable, Token } from '@dalbit-yaksok/core'
+import type { EvaluableObject, Token } from '@dalbit-yaksok/core'
 import type { ChainShapeBase, Matcher } from '@dalbit-yaksok/pattern'
 import { initialTransition, setup, transition } from 'xstate'
 import type { NestedValueParser } from './rule'
@@ -22,12 +22,12 @@ type ReadEvent = {
     type: 'READ'
     token: Token
     rest: Token[]
-    value?: Evaluable
+    value?: EvaluableObject
 }
 
 type Entry =
     | { type: 'token'; token: Token }
-    | { type: 'evaluable'; evaluable: Evaluable }
+    | { type: 'evaluable'; evaluable: EvaluableObject }
 
 type Records = Record<string, Entry[]>
 

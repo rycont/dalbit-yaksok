@@ -1,10 +1,10 @@
 import {
-    Evaluable,
+    EvaluableObject,
+    RunFrame,
+    Scope,
     Statement,
     Token,
     YaksokError,
-    RunFrame,
-    Scope,
 } from '@dalbit-yaksok/core'
 
 import { ReturnSignal } from '../signal'
@@ -16,7 +16,7 @@ export class ReturnStatement implements Statement {
     constructor(
         public scope: Scope,
         public tokens: Token[],
-        private value?: Evaluable,
+        private value?: EvaluableObject,
     ) {}
 
     async execute(runFrame: RunFrame) {

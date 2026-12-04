@@ -1,14 +1,14 @@
 import {
     Block,
-    Evaluable,
+    EvaluableObject,
     LoopCountIsNotNumberError,
     NumberValue,
-    onRunChild,
     RunFrame,
     Scope,
     Statement,
     Token,
     YaksokError,
+    onRunChild,
 } from '@dalbit-yaksok/core'
 import { ContinueSignal } from '../continue/signal'
 import { BreakSignal } from '../break/signal'
@@ -19,7 +19,7 @@ export class CountLoop implements Statement {
 
     constructor(
         public scope: Scope,
-        private count: Evaluable,
+        private count: EvaluableObject,
         private body: Block,
         public tokens: Token[],
     ) {}

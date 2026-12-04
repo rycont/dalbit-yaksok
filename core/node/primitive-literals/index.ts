@@ -1,14 +1,23 @@
 import {
     BooleanValue,
+    EmptyValue,
     Evaluable,
+    EvaluableCapability,
+    EvaluableObject,
+    Node,
     NumberValue,
+    RunFrame,
     Token,
     YaksokError,
-    EmptyValue,
-    RunFrame,
 } from '@dalbit-yaksok/core'
 
-export class NumberLiteral extends Evaluable<null, NumberValue> {
+export class NumberLiteral extends Node implements EvaluableObject {
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '숫자'
 
     constructor(
@@ -18,11 +27,11 @@ export class NumberLiteral extends Evaluable<null, NumberValue> {
         super()
     }
 
-    override execute(runFrame: RunFrame): Promise<NumberValue> {
+    execute(runFrame: RunFrame): Promise<NumberValue> {
         return Promise.resolve(new NumberValue(this.content))
     }
 
-    override toPrint(): string {
+    toPrint(): string {
         return this.content.toString()
     }
 
@@ -34,7 +43,13 @@ export class NumberLiteral extends Evaluable<null, NumberValue> {
         return []
     }
 }
-export class BooleanLiteral extends Evaluable {
+export class BooleanLiteral extends Node implements EvaluableObject {
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '참거짓'
 
     constructor(
@@ -44,11 +59,11 @@ export class BooleanLiteral extends Evaluable {
         super()
     }
 
-    override execute(runFrame: RunFrame): Promise<BooleanValue> {
+    execute(runFrame: RunFrame): Promise<BooleanValue> {
         return Promise.resolve(new BooleanValue(this.content))
     }
 
-    override toPrint(): string {
+    toPrint(): string {
         return this.content ? '참' : '거짓'
     }
 
@@ -57,18 +72,24 @@ export class BooleanLiteral extends Evaluable {
     }
 }
 
-export class EmptyLiteral extends Evaluable {
+export class EmptyLiteral extends Node implements EvaluableObject {
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '비어있음'
 
     constructor(public override tokens: Token[] = []) {
         super()
     }
 
-    override toPrint(): string {
+    toPrint(): string {
         return EmptyLiteral.friendlyName
     }
 
-    override execute(runFrame: RunFrame): Promise<EmptyValue> {
+    execute(runFrame: RunFrame): Promise<EmptyValue> {
         return Promise.resolve(new EmptyValue())
     }
 

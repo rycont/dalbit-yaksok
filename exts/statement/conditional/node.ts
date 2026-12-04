@@ -1,16 +1,16 @@
 import {
     Block,
-    Evaluable,
-    isTruthy,
+    EvaluableObject,
     RunFrame,
     Scope,
     Statement,
     Token,
     YaksokError,
+    isTruthy,
 } from '@dalbit-yaksok/core'
 
 export interface Case {
-    condition: Evaluable | null
+    condition: EvaluableObject | null
     body: Block
 }
 
@@ -35,7 +35,7 @@ export class IfStatement implements Statement {
     }
 
     async shouldRun(
-        condition: Evaluable | null,
+        condition: EvaluableObject | null,
         runFrame: RunFrame,
     ): Promise<boolean> {
         if (condition === null) {

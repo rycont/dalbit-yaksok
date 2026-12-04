@@ -1,5 +1,5 @@
 import {
-    Evaluable,
+    EvaluableObject,
     BuilderPattern,
     SlotKey,
     SlotPattern,
@@ -106,7 +106,7 @@ export function* parseValue(
     }
 
     function* parseComposer(
-        parsed: Evaluable,
+        parsed: EvaluableObject,
         tokens: Token[],
     ): ValueParseResult {
         const [firstToken] = tokens
@@ -144,7 +144,7 @@ export function* parseBuildPattern(
     pattern: SlotPattern,
     tokens: Token[],
     parse: (slotKey: SlotKey, tokens: Token[]) => ValueParseResult,
-): Generator<[Map<SlotKey, Evaluable>, Token[]]> {
+): Generator<[Map<SlotKey, EvaluableObject>, Token[]]> {
     if (pattern.length === 0) {
         yield [new Map(), tokens]
         return

@@ -1,14 +1,14 @@
 import {
     Block,
-    Evaluable,
-    isTruthy,
+    EvaluableObject,
     LoopWithoutBodyError,
-    onRunChild,
+    RunFrame,
+    Scope,
     Statement,
     Token,
     YaksokError,
-    RunFrame,
-    Scope,
+    isTruthy,
+    onRunChild,
 } from '@dalbit-yaksok/core'
 import { ContinueSignal } from '../continue/signal'
 import { BreakSignal } from '../break/signal'
@@ -19,7 +19,7 @@ export class ConditionalLoop implements Statement {
 
     constructor(
         public scope: Scope,
-        private condition: Evaluable,
+        private condition: EvaluableObject,
         private body: Block,
         public tokens: Token[],
     ) {}

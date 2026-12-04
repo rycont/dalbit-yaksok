@@ -1,25 +1,32 @@
 import {
     ErrorInModuleError,
-    hasReferenceSlot,
+    Node,
     ReferenceSlot,
     RunFrame,
     SlotKey,
     Token,
     YaksokError,
+    hasReferenceSlot,
 } from '@dalbit-yaksok/core'
-import { Evaluable } from './base'
+import { Evaluable, EvaluableCapability, EvaluableObject } from './base'
 
-export class Mention extends Evaluable {
+export class Mention extends Node implements EvaluableObject {
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     constructor(
         private fileName: string,
-        private instance: Evaluable,
+        private instance: EvaluableObject,
         private moduleSlotKey: SlotKey,
         public override tokens: Token[],
     ) {
         super()
     }
 
-    override async execute(runFrame: RunFrame) {
+    async execute(runFrame: RunFrame) {
         // try {
         //     if (!hasReferenceSlot(this.instance)) {
         return await this.instance.execute(runFrame)
