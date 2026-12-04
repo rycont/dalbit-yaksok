@@ -11,7 +11,7 @@ import {
     StartingTokenParser,
     ValueParseResult,
 } from './rule'
-import { booleanStarter } from './rules/boolean'
+import { booleanPatterns } from './rules/boolean'
 import { dictStarter } from './rules/dict'
 import { emptyStarter } from './rules/empty'
 import { indexComposer } from './rules/index'
@@ -20,19 +20,16 @@ import { numberStarter } from './rules/number'
 import {
     keywordOperators,
     operators,
-    postfixNotComposer,
     prefixNotStarter,
 } from './rules/operator'
 import { callComposer, parenthesisStarter } from './rules/parenthesis'
 import { stringStarters } from './rules/string'
+import { typeCastComposer } from './rules/typecast'
 import { typeOfComposer } from './rules/typeof'
-
-type ValueParserCaller = StartingTokenParser | ComposingTokenParser
 
 const starters: StartingTokenParser[] = [
     numberStarter,
     emptyStarter,
-    booleanStarter,
     prefixNotStarter,
     ...stringStarters,
     listStarter,
@@ -42,9 +39,9 @@ const starters: StartingTokenParser[] = [
 const composers: ComposingTokenParser[] = [
     operators,
     keywordOperators,
-    postfixNotComposer,
     indexComposer,
     callComposer,
+    typeCastComposer,
     typeOfComposer,
 ]
 
@@ -52,14 +49,14 @@ export function* parseValue(
     builders: readonly BuilderPattern[],
     tokens: Token[],
     stackedTries = new Map<SlotKey, Token>(),
-    caller?: ValueParserCaller,
+    sequence?: ComposingTokenParser['sequence'],
 ): ValueParseResult {
     const firstToken = tokens[0]
     if (!firstToken) {
         return
     }
 
-    for (const builder of builders) {
+    for (const builder of [...builders, ...booleanPatterns]) {
         const slotCandidates = parseBuildPattern(
             builder.pattern,
             tokens,
@@ -96,7 +93,7 @@ export function* parseValue(
         }
 
         const startingCandidates = starter.parse(tokens, (parsingTokens) =>
-            parseValue(builders, parsingTokens, stackedTries, starter),
+            parseValue(builders, parsingTokens, stackedTries),
         )
 
         for (const candidate of startingCandidates) {
@@ -115,8 +112,11 @@ export function* parseValue(
         }
 
         for (const composer of composers) {
-            // 같은 파싱 함수를 공유하는 연산자는 하나의 수식으로 이어 붙인다.
-            if (composer.sequential && composer.parse === caller?.parse) {
+            if (
+                composer.sequence !== undefined &&
+                (composer.sequence === sequence ||
+                    parsed instanceof composer.sequence)
+            ) {
                 continue
             }
 
@@ -128,8 +128,20 @@ export function* parseValue(
                 continue
             }
 
-            const candidates = composer.parse(parsed, tokens, (parsingTokens) =>
-                parseValue(builders, parsingTokens, stackedTries, composer),
+            if (composer.requiresAtomicTarget && parsed.isNonAtomicOperand) {
+                continue
+            }
+
+            const candidates = composer.parse(
+                parsed,
+                tokens,
+                (parsingTokens) =>
+                    parseValue(
+                        builders,
+                        parsingTokens,
+                        stackedTries,
+                        composer.sequence,
+                    ),
             )
 
             for (const candidate of candidates) {

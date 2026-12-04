@@ -19,6 +19,7 @@ const parseIndex = createParserMachine('open', {
 export const indexComposer: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_BRACKET,
     value: new Set(['[']),
+    requiresAtomicTarget: true,
     *parse(node, tokens, parse) {
         const result = parseIndex(tokens, parse)
         if (!result) {

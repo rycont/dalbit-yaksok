@@ -1,4 +1,8 @@
-import { YaksokSession } from '@dalbit-yaksok/core'
+import {
+    AmbiguousExpressionError,
+    NonAtomicOperandError,
+    YaksokSession,
+} from '@dalbit-yaksok/core'
 import { expect, test } from 'vite-plus/test'
 
 async function run(code: string) {
@@ -15,10 +19,9 @@ async function run(code: string) {
 
 // ─── 경계가 수식 안으로 들어온 호출 ──────────────────────────────────────────
 
-test('함수 결과를 괄호 없이 비교식에 사용 - 호출이 오른쪽 피연산자가 된다', async () => {
-    // `1 <= 배열 개수` — 후보 재귀가 `배열 개수` 호출을 오른쪽 피연산자로
-    // 붙인 Formula 해석을 먼저 제안하고 그대로 선택된다.
-    const { codeFile, printed } = await run(`
+test('함수 호출과 비교식의 경계가 모호하면 괄호가 필요하다', () => {
+    const session = new YaksokSession({ stderr() {} })
+    const codeFile = session.addModule('main', `
 약속, (목록) 개수
     3 반환하기
 
@@ -26,8 +29,7 @@ test('함수 결과를 괄호 없이 비교식에 사용 - 호출이 오른쪽 �
 만약 1 <= 배열 개수 이면
     "실행" 보여주기
 `)
-    expect(codeFile.prepareErrors).toHaveLength(0)
-    expect(printed).toBe('실행\n')
+    expect(codeFile.prepareErrors[0] instanceof AmbiguousExpressionError).toBe(true)
 })
 
 // ─── Should NOT throw ─────────────────────────────────────────────────────────
@@ -71,18 +73,73 @@ test('괄호로 감싼 함수 결과는 오류 없음', async () => {
     expect(printed).toBe('정상\n')
 })
 
-test('비교 연산자와 호출이 이어지면 호출이 오른쪽 피연산자에 붙는다', async () => {
-    // `1 == 10 사이 무작위 값` — `10 사이 무작위 값` 호출을 오른쪽
-    // 피연산자로 붙인 해석이 먼저 제안된다. 약속이 1을 반환하므로
-    // 1 == 1로 평가되어 참이 된다. `(1 == 10) 사이 무작위 값` 해석을
-    // 원하면 괄호로 명시한다.
+test('괄호로 감싼 호출은 비교식의 오른쪽 피연산자가 된다', async () => {
     const { codeFile, printed } = await run(`
 약속, (범위) 사이 무작위 값
     1 반환하기
 
-값 = 1 == 10 사이 무작위 값
+값 = 1 == (10 사이 무작위 값)
 값 보여주기
 `)
     expect(codeFile.prepareErrors).toHaveLength(0)
     expect(printed).toBe('참\n')
+})
+
+test('괄호로 호출에 넘길 수식의 범위를 정한다', async () => {
+    const declaration = `약속, (값) 두배
+    값 * 2 반환하기
+
+`
+    const session = new YaksokSession({ stderr() {} })
+    const file = session.addModule(
+        'main',
+        declaration + '1 + 2 두배 보여주기',
+    )
+    expect(file.prepareErrors[0]).toBeInstanceOf(AmbiguousExpressionError)
+
+    const { printed } = await run(declaration + `(1 + 2) 두배 보여주기
+1 + (2 두배) 보여주기`)
+    expect(printed).toBe('6\n5\n')
+})
+
+test('실행 가능한 해석이 하나면 괄호 경고만 남기고 실행한다', async () => {
+    const { codeFile, printed } = await run(`
+약속, 결과는 (값) 입니다
+    값 보여주기
+
+결과는 1 + 2 입니다
+`)
+    expect(codeFile.prepareErrors).toEqual([])
+    expect(codeFile.prepareWarnings[0]).toBeInstanceOf(NonAtomicOperandError)
+    expect(printed).toBe('3\n')
+})
+
+test('인자가 여러 개인 호출도 수식과 경계가 겹치면 모호하다', () => {
+    const session = new YaksokSession({ stderr() {} })
+    const file = session.addModule('main', `
+약속, (값) 을 (곳) 에 넣기
+    값 * 100 + 곳 반환하기
+
+1 + 2 을 3 에 넣기 + 0 보여주기
+`)
+    expect(file.prepareErrors[0]).toBeInstanceOf(AmbiguousExpressionError)
+})
+
+test('괄호 호출은 바로 앞 값을 호출하고 수식에는 명시적 괄호가 필요하다', async () => {
+    const { printed } = await run(`
+약속, 두배(값)
+    값 * 2 반환하기
+
+1 + 두배(2) 보여주기
+`)
+    expect(printed).toBe('5\n')
+
+    const errors: Error[] = []
+    const session = new YaksokSession({
+        stderr: (_message, error) => errors.push(error),
+    })
+    const file = session.addModule('main', '(1 + 2)(3)')
+    expect(file.prepareErrors).toEqual([])
+    await file.run()
+    expect(errors[0]?.message).toContain('호출할 수 있는 약속이 아니에요')
 })

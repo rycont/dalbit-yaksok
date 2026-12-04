@@ -8,6 +8,28 @@ import {
 
 import { test, expect } from 'vite-plus/test'
 
+test('형변환 결과를 괄호 없이 함수 인자로 넘긴다', async () => {
+    const output: string[] = []
+    const session = new YaksokSession({ stdout: (line) => output.push(line) })
+    await session.addModule('main', `
+약속, (값) 보여
+    값 보여주기
+
+"42" 을 숫자로 바꾸기 보여
+`).run()
+    expect(output).toEqual(['42'])
+})
+
+test('형변환이 붙는 범위는 괄호로 바꿀 수 있다', async () => {
+    const output: string[] = []
+    const session = new YaksokSession({ stdout: (line) => output.push(line) })
+    await session.addModule('main', `
+1 + "2" 을 숫자로 바꾸기 보여주기
+(1 + "2") 을 숫자로 바꾸기 보여주기
+`).run()
+    expect(output).toEqual(['3', '12'])
+})
+
 test('문자열을 숫자로 바꾸기', async () => {
     const session = new YaksokSession()
     const frame = await session
@@ -55,7 +77,7 @@ test('숫자를 문자로 바꾸기 (별칭)', async () => {
 test('참을 숫자로 바꾸기', async () => {
     const session = new YaksokSession()
     const frame = await session
-        .addModule('main', `결과 = 참 을 숫자로 바꾸기`)
+        .addModule('main', `결과 = 참을 숫자로 바꾸기`)
         .run()
     const variable = frame.get(frame.scope.findSlot('결과')[0]!)
 
@@ -66,7 +88,7 @@ test('참을 숫자로 바꾸기', async () => {
 test('거짓을 숫자로 바꾸기', async () => {
     const session = new YaksokSession()
     const frame = await session
-        .addModule('main', `결과 = 거짓 을 숫자로 바꾸기`)
+        .addModule('main', `결과 = 거짓을 숫자로 바꾸기`)
         .run()
     const variable = frame.get(frame.scope.findSlot('결과')[0]!)
 

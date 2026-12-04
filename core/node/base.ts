@@ -49,6 +49,10 @@ export class Evaluable<
 > extends Node<LeavesType> {
     static override friendlyName = '값이 있는 노드'
 
+    get isNonAtomicOperand(): boolean {
+        return false
+    }
+
     execute(_runFrame: RunFrame): Promise<T> {
         throw new Error(`${this.getNodeTypeName()} has no execute method`)
     }
@@ -65,6 +69,9 @@ export class IncompleteEvaluable extends Evaluable<Node[]> {
     }
 
     override validate() {
+        if (this.parsingErrors.length > 0) {
+            return this.parsingErrors
+        }
         return this.subnode
             .flatMap((s) => s.parsingErrors)
             .concat([

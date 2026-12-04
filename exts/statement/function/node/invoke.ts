@@ -14,6 +14,7 @@ import {
     isRunnable,
     ReferenceSlot,
     StandaloneExpression,
+    NonAtomicOperandError,
 } from '@dalbit-yaksok/core'
 import { MissingRequiredArgumentError } from '../error/missing-required'
 import { TooManyArgumentsError } from '../error/too-many-arguments'
@@ -33,6 +34,17 @@ export class FunctionInvoke extends Evaluable {
     ) {
         super()
         this[ReferenceSlot] = referenceSlot
+        for (const argument of args.values()) {
+            if (argument.isNonAtomicOperand) {
+                this.parsingErrors.push(
+                    new NonAtomicOperandError(argument.tokens),
+                )
+            }
+        }
+    }
+
+    override get isNonAtomicOperand(): boolean {
+        return this.args.size > 0
     }
 
     override async execute(runFrame: RunFrame): Promise<ValueType> {

@@ -5,6 +5,7 @@ import {
     Expression,
     FormulaStackUnderflowError,
     InvalidFormulaError,
+    NonAtomicOperandError,
     NotBooleanTypeError,
     Operator,
     RunFrame,
@@ -89,6 +90,10 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
 
     public override parsingErrors: YaksokError[] = []
 
+    override get isNonAtomicOperand(): boolean {
+        return true
+    }
+
     constructor(
         terms: (Evaluable | Operator)[],
         public override tokens: Token[],
@@ -96,6 +101,11 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
         super()
 
         this.subnode = terms
+        for (const term of terms) {
+            if (term instanceof Evaluable && term.isNonAtomicOperand) {
+                this.parsingErrors.push(new NonAtomicOperandError(term.tokens))
+            }
+        }
     }
 
     override async execute(runFrame: RunFrame): Promise<ValueType> {

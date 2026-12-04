@@ -20,9 +20,13 @@ import {
     RangeOperator,
     TOKEN_TYPE,
 } from '../../../../mod'
-import type { Operator, Scope, Token } from '../../../../mod'
+import type { Evaluable, Operator, Scope, Token } from '../../../../mod'
 
-import type { ComposingTokenParser, StartingTokenParser } from '../rule'
+import type {
+    ComposingTokenParser,
+    NestedValueParser,
+    StartingTokenParser,
+} from '../rule'
 
 type OperatorClass = new (scope: Scope | undefined, tokens: Token[]) => Operator
 
@@ -48,6 +52,7 @@ const keywordOperatorClasses: Record<string, OperatorClass> = {
     고: AndOperator,
     이거나: OrOperator,
     거나: OrOperator,
+    [NotOperator.sign]: NotOperator,
 }
 
 const parseOperator: ComposingTokenParser['parse'] = function* (
@@ -55,61 +60,63 @@ const parseOperator: ComposingTokenParser['parse'] = function* (
     tokens,
     parse,
 ) {
+    for (const [terms, rest] of parseFormulaTerms([node], tokens, parse)) {
+        yield [
+            new Formula(
+                terms,
+                node.tokens.concat(
+                    tokens.slice(0, tokens.length - rest.length),
+                ),
+            ),
+            rest,
+        ]
+    }
+}
+
+function* parseFormulaTerms(
+    terms: (Evaluable | Operator)[],
+    tokens: Token[],
+    parse: NestedValueParser,
+): Generator<[(Evaluable | Operator)[], Token[]]> {
     const [token] = tokens
     const classes =
-        token.type === TOKEN_TYPE.IDENTIFIER
-            ? keywordOperatorClasses
-            : operatorClasses
-    const OperatorClass = classes[token.value]
-    if (!OperatorClass) {
+        token?.type === TOKEN_TYPE.OPERATOR
+            ? operatorClasses
+            : token?.type === TOKEN_TYPE.IDENTIFIER
+              ? keywordOperatorClasses
+              : undefined
+    if (!classes || !Object.hasOwn(classes, token.value)) {
         return
     }
 
-    const operator = new OperatorClass(undefined, [token])
-    const leftTerms = node instanceof Formula ? node.subnode : [node]
+    const operator = new classes[token.value](undefined, [token])
+    const rightTokens = tokens.slice(1)
+    if (operator.arity === 1) {
+        const next = [...terms, operator]
+        yield* parseFormulaTerms(next, rightTokens, parse)
+        yield [next, rightTokens]
+        return
+    }
 
-    for (const [right, leftTokens] of parse(tokens.slice(1))) {
-        const rightTerms = right instanceof Formula ? right.subnode : [right]
-        yield [
-            new Formula(
-                [...leftTerms, operator, ...rightTerms],
-                node.tokens.concat(
-                    tokens.slice(0, tokens.length - leftTokens.length),
-                ),
-            ),
-            leftTokens,
-        ]
+    for (const [right, rest] of parse(rightTokens)) {
+        const next = [...terms, operator, right]
+        yield* parseFormulaTerms(next, rest, parse)
+        yield [next, rest]
     }
 }
 
 export const operators: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.OPERATOR,
     value: new Set(Object.keys(operatorClasses)),
-    sequential: true,
+    sequence: Formula,
     parse: parseOperator,
 }
 
 export const keywordOperators: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
     value: new Set(Object.keys(keywordOperatorClasses)),
-    sequential: true,
+    sequence: Formula,
     parse: parseOperator,
-}
-
-export const postfixNotComposer: ComposingTokenParser = {
-    tokenType: TOKEN_TYPE.IDENTIFIER,
-    value: new Set([NotOperator.sign]),
-    *parse(node, tokens) {
-        const [token] = tokens
-        const terms = node instanceof Formula ? node.subnode : [node]
-        yield [
-            new Formula(
-                [...terms, new NotOperator(undefined, [token])],
-                node.tokens.concat(token),
-            ),
-            tokens.slice(1),
-        ]
-    },
 }
 
 export const prefixNotStarter: StartingTokenParser = {
@@ -117,7 +124,7 @@ export const prefixNotStarter: StartingTokenParser = {
     value: new Set(['!']),
     *parse(tokens, parse) {
         for (const [operand, rest] of parse(tokens.slice(1))) {
-            if (operand instanceof Formula) {
+            if (operand.isNonAtomicOperand) {
                 continue
             }
             yield [
