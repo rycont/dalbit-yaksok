@@ -12,6 +12,7 @@ import {
     ValueParseResult,
 } from './rule'
 import { dictStarter } from './rules/dict'
+import { emptyStarter } from './rules/empty'
 import { indexComposer } from './rules/index'
 import { listStarter } from './rules/list'
 import { numberStarter } from './rules/number'
@@ -24,6 +25,7 @@ type ValueParserCaller = StartingTokenParser | ComposingTokenParser
 
 const starters: StartingTokenParser[] = [
     numberStarter,
+    emptyStarter,
     ...stringStarters,
     listStarter,
     dictStarter,
@@ -67,6 +69,9 @@ export function* parseValue(
         for (const [argsMap, leftTokens] of slotCandidates) {
             const consumed = tokens.slice(0, tokens.length - leftTokens.length)
             const node = builder.build(argsMap, consumed)
+            if (node === null) {
+                continue
+            }
             yield* parseComposer(node, leftTokens)
             yield [node, leftTokens]
         }
@@ -126,7 +131,7 @@ export function* parseValue(
     }
 }
 
-function* parseBuildPattern(
+export function* parseBuildPattern(
     pattern: SlotPattern,
     tokens: Token[],
     parse: (slotKey: SlotKey, tokens: Token[]) => ValueParseResult,

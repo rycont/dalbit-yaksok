@@ -5,18 +5,27 @@ import {
     MissingStatementBody,
     Scope,
     TOKEN_TYPE,
+    TupleLiteral,
     UnexpectedTokenError,
+    ValueWithParenthesis,
 } from '@dalbit-yaksok/core'
-import type { Extension, Token, RDRule } from '@dalbit-yaksok/core'
+import type { Extension, Token, RDRule, SlotKey } from '@dalbit-yaksok/core'
 
 import { j } from '@dalbit-yaksok/pattern'
 import { extractSignature } from './extract-signature.ts'
 import { FunctionDeclareHeader } from './node/header.ts'
 import { FunctionInvoke } from './node/invoke.ts'
 import { FunctionPartType } from './type.ts'
+import type { ParameterElement } from './type.ts'
 import { DeclareFFI, DeclareFunction } from './node/declare.ts'
 import { ReturnStatement } from './node/return.ts'
-import { createFunctionSlot, createParameterSlot } from './slot.ts'
+import {
+    createFunctionSlot,
+    createParameterSlot,
+    PARAMETER_GROUP_SLOT_TYPE,
+    type ParameterGroupSlot,
+} from './slot.ts'
+import { createBlockParameterRule } from './calling-rule/block.ts'
 
 export * from './error/no-static.ts'
 export * from './error/missing-required.ts'
@@ -125,23 +134,65 @@ const functionGrammer: RDRule = {
             )
         }
 
-        const subscope = new Scope({
+        const parameterScope = new Scope({
             parent: scope,
         })
 
-        const parameterSlots = new Map(
-            header.signature.parameterScheme.map((p) => {
-                const { name } = p
-                const key = subscope.addSlot(createParameterSlot(name))
-                subscope.addBuilderPattern({
+        const { headerParts } = header.signature
+        const lastPart = headerParts.at(-1)
+        const namedCall =
+            headerParts.length === 2 &&
+            headerParts[0].type === FunctionPartType.static &&
+            lastPart?.type === FunctionPartType.parameter
+        const namedGroupCall =
+            namedCall &&
+            testResult.type === '약속' &&
+            lastPart.params.length > 1
+        const interleaved =
+            lastPart?.type !== FunctionPartType.parameter ||
+            headerParts.slice(0, -1).some(
+                (part) => part.type === FunctionPartType.parameter,
+            )
+        const parameterSlots = new Map<ParameterElement, SlotKey>()
+        const pattern = headerParts.map((part) => {
+            if (part.type === FunctionPartType.static) {
+                return new Set(
+                    part.names
+                        .filter((token) => token.type === TOKEN_TYPE.IDENTIFIER)
+                        .map((token) => token.value),
+                )
+            }
+
+            const destructured =
+                testResult.type === '약속' &&
+                part.params.length > 1 &&
+                (namedGroupCall || interleaved)
+
+            const members = part.params.map((parameter) => {
+                const { name, optional } = parameter
+                const key = parameterScope.addSlot(
+                    createParameterSlot(name, optional),
+                )
+                if (!destructured || namedGroupCall) {
+                    parameterSlots.set(parameter, key)
+                }
+                parameterScope.addBuilderPattern({
                     pattern: [new Set([name])],
                     build: (_args, tokens) =>
-                        new Identifier(subscope, key, name, tokens),
+                        new Identifier(parameterScope, key, name, tokens),
                 })
-
-                return [p, key]
-            }),
-        )
+                return key
+            })
+            if (destructured) {
+                const group: ParameterGroupSlot = {
+                    type: PARAMETER_GROUP_SLOT_TYPE,
+                    name: null,
+                    members,
+                }
+                return parameterScope.addSlot(group)
+            }
+            return members[0]
+        })
 
         const runnableSlot = createFunctionSlot(header.signature.functionName)
         const hasDuplicatedHeader = scope.slots
@@ -161,31 +212,30 @@ const functionGrammer: RDRule = {
         }
 
         const slotKey = scope.addSlot(runnableSlot)
-        const parameters = Array.from(parameterSlots, ([parameter, key]) => ({
-            key,
-            name: parameter.name,
-            optional: parameter.optional,
-        }))
+        const parameters = Array.from(parameterSlots.values())
 
-        const pattern = signatureResult.signature.headerParts.map((part) => {
-            if (part.type === FunctionPartType.static) {
-                return new Set(
-                    part.names
-                        .filter((t) => t.type === TOKEN_TYPE.IDENTIFIER)
-                        .map((t) => t.value),
-                )
-            }
-
-            return parameterSlots.get(part.params[0])!
-        })
-
-        const [names] = pattern
-        const [, parameterPart] = signatureResult.signature.headerParts
-        const namedCall =
-            pattern.length === 2 &&
+        const [names, groupKey] = pattern
+        if (
+            namedGroupCall &&
             names instanceof Set &&
-            parameterPart?.type === FunctionPartType.parameter
-        if (namedCall) {
+            typeof groupKey === 'symbol'
+        ) {
+            scope.addBuilderPattern({
+                pattern: [names, groupKey],
+                build(args, tokens) {
+                    const argument = args.get(groupKey)
+                    if (
+                        argument instanceof ValueWithParenthesis ||
+                        (argument instanceof TupleLiteral &&
+                            argument.subnode.length > lastPart.params.length)
+                    ) {
+                        return null
+                    }
+                    return new FunctionInvoke(scope, slotKey, args, tokens)
+                },
+            })
+        }
+        if (namedCall && names instanceof Set) {
             scope.addBuilderPattern({
                 pattern: [names],
                 build: (_args, tokens) =>
@@ -197,19 +247,42 @@ const functionGrammer: RDRule = {
                     ),
             })
         }
-        if (!namedCall || parameterPart.params.length === 1) {
+        if (
+            (!namedCall || lastPart.params.length === 1) &&
+            pattern.every((part) => part !== undefined)
+        ) {
             scope.addBuilderPattern({
                 pattern,
                 build(args, tokens) {
-                    return new FunctionInvoke(subscope, slotKey, args, tokens)
+                    return new FunctionInvoke(scope, slotKey, args, tokens)
                 },
+            })
+        }
+
+        const head = pattern.slice(0, -1)
+        if (
+            head.length > 0 &&
+            head.every((part) => part instanceof Set) &&
+            lastPart?.type === FunctionPartType.parameter &&
+            lastPart.params.length > 0
+        ) {
+            scope.addRuleList({
+                statement: [
+                    createBlockParameterRule(
+                        header.signature.functionName,
+                        head,
+                        parameterSlots,
+                        slotKey,
+                    ),
+                ],
             })
         }
 
         if (testResult.type === '약속') {
             const [bodyTokens, bodyConsumed] = headerConsumed.block.consume()
 
-            const body = parse.statement(bodyTokens, subscope)
+            const localScope = new Scope({ parent: parameterScope })
+            const body = parse.statement(bodyTokens, localScope)
 
             if (body.statements.length === 0) {
                 body.tokens = line.validTokens
@@ -223,6 +296,7 @@ const functionGrammer: RDRule = {
                           slotKey,
                           body,
                           line.validTokens.concat(body.tokens),
+                          parameterScope,
                           parameters,
                       )
 
@@ -254,6 +328,7 @@ const functionGrammer: RDRule = {
                 testResult.runtime,
                 bodyText,
                 line.validTokens.concat(ffiBody?.validTokens ?? []),
+                parameterScope,
                 parameters,
             )
 

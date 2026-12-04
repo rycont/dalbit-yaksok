@@ -1,17 +1,12 @@
-import type { SlotKey, ValueType } from '@dalbit-yaksok/core'
+import type { Scope, SlotKey, ValueType } from '@dalbit-yaksok/core'
 
 export const Runnable = Symbol('Runnable')
 
 export interface RunnableCapability {
     readonly run: (args: Map<SlotKey, ValueType>) => Promise<ValueType | void>
     readonly name: string | null
-    readonly parameters?: readonly CallParameter[]
-}
-
-export interface CallParameter {
-    readonly key: SlotKey
-    readonly name: string
-    readonly optional: boolean
+    readonly parameterScope?: Scope
+    readonly parameters?: readonly SlotKey[]
 }
 
 export interface RunnableObject {

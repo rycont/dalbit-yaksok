@@ -17,6 +17,7 @@ import {
 } from '@dalbit-yaksok/core'
 import { MissingRequiredArgumentError } from '../error/missing-required'
 import { TooManyArgumentsError } from '../error/too-many-arguments'
+import { getParameterSlot } from '../slot'
 
 export class FunctionInvoke extends Evaluable {
     static override friendlyName = '약속 사용하기'
@@ -121,7 +122,7 @@ export class CallValue extends Evaluable {
         }
 
         const callable = target[Runnable]
-        const { parameters = [] } = callable
+        const { parameterScope, parameters = [] } = callable
         if (this.args.length > parameters.length) {
             throw new TooManyArgumentsError({
                 tokens: this.tokens,
@@ -134,6 +135,7 @@ export class CallValue extends Evaluable {
 
         const missing = parameters
             .slice(this.args.length)
+            .map((key) => getParameterSlot(parameterScope, key))
             .filter((parameter) => !parameter.optional)
         if (missing.length > 0) {
             throw new MissingRequiredArgumentError({
@@ -146,7 +148,7 @@ export class CallValue extends Evaluable {
         const args = new Map(
             await Promise.all(
                 parameters.map(
-                    async ({ key }, index) =>
+                    async (key, index) =>
                         [
                             key,
                             (await this.args[index]?.execute(runFrame)) ??

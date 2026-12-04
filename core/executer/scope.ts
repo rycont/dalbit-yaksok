@@ -15,7 +15,7 @@ import {
 export type SlotKey = Brand<symbol, 'SlotKey'>
 export interface BuilderPattern {
     pattern: SlotPattern
-    build(args: Map<SlotKey, Evaluable>, tokens: Token[]): Evaluable
+    build(args: Map<SlotKey, Evaluable>, tokens: Token[]): Evaluable | null
 }
 
 export class Scope {

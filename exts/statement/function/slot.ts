@@ -1,17 +1,10 @@
-import { Evaluable, Node, Scope, Slot, Token } from '@dalbit-yaksok/core'
+import type { Scope, Slot, SlotKey } from '@dalbit-yaksok/core'
 
 export const FUNCTION_SLOT_TYPE = Symbol('function')
 
 export interface FunctionSlot extends Slot {
     readonly type: typeof FUNCTION_SLOT_TYPE
     readonly name: string
-    // 맞춰진 호출 패턴의 인자들로 호출 노드를 만든다. 패턴을 소유한 함수
-    // 확장만 이 책임을 가지며, 기본 Slot 계약에는 포함되지 않는다.
-    invoke?: (
-        callScope: Scope,
-        matchedNodes: Node[],
-        tokens: Token[],
-    ) => Evaluable
 }
 
 export function createFunctionSlot(name: string): FunctionSlot {
@@ -38,6 +31,31 @@ export function createParameterSlot(
         optional,
         name,
     }
+}
+
+export function getParameterSlot(
+    scope: Scope | undefined,
+    key: SlotKey,
+): Slot & ParameterSlot {
+    const slot = scope?.slots.get(key)
+    if (slot?.type !== PARAMETER_SLOT_TYPE || slot.name === null) {
+        throw new Error('Parameter key does not reference a parameter slot')
+    }
+    return slot as Slot & ParameterSlot
+}
+
+export const PARAMETER_GROUP_SLOT_TYPE = Symbol('parameterGroup')
+
+export interface ParameterGroupSlot extends Slot {
+    readonly type: typeof PARAMETER_GROUP_SLOT_TYPE
+    readonly name: null
+    readonly members: readonly SlotKey[]
+}
+
+export function isParameterGroupSlot(
+    slot: Slot | undefined,
+): slot is ParameterGroupSlot {
+    return slot?.type === PARAMETER_GROUP_SLOT_TYPE
 }
 
 export const CALLBACK_FUNCTION_SLOT_TYPE = Symbol('callbackFunction')
