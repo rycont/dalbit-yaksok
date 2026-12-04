@@ -6,6 +6,7 @@ import {
     Statement,
     RunFrame,
     SlotKey,
+    type CallParameter,
 } from '@dalbit-yaksok/core'
 import { FFIObject } from '../value/ffi'
 import { FunctionObject } from '../value/function'
@@ -21,6 +22,7 @@ export class DeclareFunction implements Statement {
         private slot: SlotKey,
         private body: Block,
         public tokens: Token[],
+        private parameters: readonly CallParameter[],
     ) {}
 
     execute(runFrame: RunFrame) {
@@ -28,6 +30,7 @@ export class DeclareFunction implements Statement {
             this.scope.slots.get(this.slot)!.name,
             this.body,
             runFrame,
+            this.parameters,
         )
 
         runFrame.set(this.slot, runnable)
@@ -49,6 +52,7 @@ export class DeclareFFI implements Statement {
         public runtime: string,
         public body: string,
         public tokens: Token[],
+        private parameters: readonly CallParameter[],
     ) {}
 
     public parsingErrors: YaksokError[] = []
@@ -60,6 +64,7 @@ export class DeclareFFI implements Statement {
                 this.body,
                 this.runtime,
                 runFrame,
+                this.parameters,
             )
 
             runFrame.set(this.slotKey, runnable)

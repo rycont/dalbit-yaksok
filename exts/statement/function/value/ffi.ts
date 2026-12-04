@@ -6,6 +6,7 @@ import {
     Runnable,
     RunFrame,
     SlotKey,
+    type CallParameter,
 } from '@dalbit-yaksok/core'
 
 export class FFIObject extends ObjectValue implements RunnableObject {
@@ -16,11 +17,13 @@ export class FFIObject extends ObjectValue implements RunnableObject {
         code: string,
         runtime: string,
         declaredFrame: RunFrame,
+        parameters: readonly CallParameter[] = [],
     ) {
         super()
 
         this[Runnable] = {
             name,
+            parameters,
             async run(args: Map<SlotKey, ValueType>): Promise<ValueType> {
                 const result = await declaredFrame.scope.session.runFFI(
                     runtime,

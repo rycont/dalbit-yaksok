@@ -109,20 +109,6 @@ export function createBlockRule(
         factory,
     }
 
-    // const srPattern = staticParts.map((p) =>
-    //     j.instance(Identifier).field({
-    //         value: j.enum(p.names.map((n) => n.value)),
-    //     }),
-    // )
-
-    // const srRule: SRRule = r({
-    //     pattern: srPattern,
-    //     isStatement: true,
-    //     factory(_, tokens, scope) {
-    //         return new StatementCaller(scope, factory, tokens)
-    //     },
-    // })
-
     return {
         statement: [rdRule],
     }

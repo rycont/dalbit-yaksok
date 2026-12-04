@@ -13,11 +13,15 @@ import {
     Runnable,
     isRunnable,
     ReferenceSlot,
+    StandaloneExpression,
 } from '@dalbit-yaksok/core'
+import { MissingRequiredArgumentError } from '../error/missing-required'
+import { TooManyArgumentsError } from '../error/too-many-arguments'
 
 export class FunctionInvoke extends Evaluable {
     static override friendlyName = '약속 사용하기'
 
+    public readonly [StandaloneExpression] = true
     public [ReferenceSlot]: SlotKey
 
     constructor(
@@ -92,5 +96,73 @@ export class FunctionInvoke extends Evaluable {
             .flatMap((value) => value.validate())
             .toArray()
             .concat(this.parsingErrors)
+    }
+}
+
+export class CallValue extends Evaluable {
+    static override friendlyName = '값 호출하기'
+
+    public readonly [StandaloneExpression] = true
+
+    constructor(
+        private readonly target: Evaluable,
+        private readonly args: Evaluable[],
+        public override tokens: Token[],
+    ) {
+        super()
+    }
+
+    override async execute(runFrame: RunFrame): Promise<ValueType> {
+        const target = await this.target.execute(runFrame)
+        if (!isRunnable(target)) {
+            const error = new YaksokError({ tokens: this.target.tokens })
+            error.message = '호출할 수 있는 약속이 아니에요.'
+            throw error
+        }
+
+        const callable = target[Runnable]
+        const { parameters = [] } = callable
+        if (this.args.length > parameters.length) {
+            throw new TooManyArgumentsError({
+                tokens: this.tokens,
+                resource: {
+                    expectedMax: parameters.length,
+                    given: this.args.length,
+                },
+            })
+        }
+
+        const missing = parameters
+            .slice(this.args.length)
+            .filter((parameter) => !parameter.optional)
+        if (missing.length > 0) {
+            throw new MissingRequiredArgumentError({
+                tokens: this.tokens,
+                scope: runFrame.scope,
+                resource: { names: missing.map((parameter) => parameter.name) },
+            })
+        }
+
+        const args = new Map(
+            await Promise.all(
+                parameters.map(
+                    async ({ key }, index) =>
+                        [
+                            key,
+                            (await this.args[index]?.execute(runFrame)) ??
+                                new EmptyValue(),
+                        ] as const,
+                ),
+            ),
+        )
+        const result = (await callable.run(args)) ?? new EmptyValue()
+        assertValidReturnValue(result, this.tokens, callable.name)
+        return result
+    }
+
+    override validate(): YaksokError[] {
+        return this.target
+            .validate()
+            .concat(this.args.flatMap((arg) => arg.validate()))
     }
 }

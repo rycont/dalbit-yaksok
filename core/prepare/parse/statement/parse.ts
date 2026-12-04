@@ -22,7 +22,7 @@ export function parseStatement(lines: TokenLine[], scope: Scope): Statement[] {
             .flatMap((ruleList) => ruleList.statement)
             .map((rdRule) => createStatement(rdRule, lines, scope))
             .find((p) => p !== null) ||
-        createStatement(Evaluator.SRFallback, lines, scope)!
+        createStatement(Evaluator.expressionFallback, lines, scope)!
 
     const newScope = parsed.scope || scope
 

@@ -43,6 +43,7 @@ const operatorClasses: Record<string, OperatorClass> = {
 
 const keywordOperatorClasses: Record<string, OperatorClass> = {
     이고: AndOperator,
+    고: AndOperator,
     이거나: OrOperator,
     거나: OrOperator,
 }

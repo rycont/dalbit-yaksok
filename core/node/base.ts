@@ -3,22 +3,13 @@ import {
     ValueType,
     YaksokError,
     type Token,
-    EmptyValue,
     RunFrame,
     SlotKey,
-    isRunnable,
-    Runnable,
     NotDefinedIdentifierError,
     CannotParseError,
-    RDRule,
     ReferenceSlot,
     MissingEvaluable,
 } from '@dalbit-yaksok/core'
-
-export enum NodeCapability {
-    LOOP_CONTROL = 'LOOP_CONTROL',
-    RETURN = 'RETURN',
-}
 
 export type SubnodeScheme =
     | Record<string, Node>
@@ -36,7 +27,6 @@ export class Node<SubnodeShape extends SubnodeScheme = SubnodeScheme> {
     public scope!: Scope
 
     static friendlyName = '노드'
-    static accepts: NodeCapability[] = []
 
     constructor() {}
 
@@ -122,16 +112,7 @@ export class Identifier extends Evaluable {
             throw this.validate()[0]
         }
 
-        const value = runFrame.get(this[ReferenceSlot])
-
-        if (!isRunnable(value)) {
-            return value
-        }
-
-        const functionResult =
-            (await value[Runnable].run(new Map())) || new EmptyValue()
-
-        return functionResult
+        return runFrame.get(this[ReferenceSlot])
     }
 
     override validate(): YaksokError[] {
@@ -223,15 +204,5 @@ export class Expression<
 
     public injectParsingError(parsingError: YaksokError) {
         this.parsingErrors.push(parsingError)
-    }
-}
-
-export class StatementCaller extends Evaluable {
-    constructor(
-        public override scope: Scope,
-        public toStatement: RDRule['factory'],
-        public override tokens: Token[],
-    ) {
-        super()
     }
 }

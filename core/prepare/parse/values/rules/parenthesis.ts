@@ -5,8 +5,9 @@ import {
     TupleLiteral,
     ValueWithParenthesis,
 } from '@dalbit-yaksok/core'
+import { CallValue } from '@dalbit-yaksok/statement-function'
 import { createParserMachine, p } from '../machine'
-import type { StartingTokenParser } from '../rule'
+import type { ComposingTokenParser, StartingTokenParser } from '../rule'
 
 const parseParenthesis = createParserMachine('open', {
     open: p.target('item'),
@@ -31,6 +32,22 @@ const parseParenthesis = createParserMachine('open', {
     ]),
     close: p.terminate,
 })
+
+export const callComposer: ComposingTokenParser = {
+    tokenType: TOKEN_TYPE.OPENING_PARENTHESIS,
+    *parse(node, tokens, parse) {
+        const result = parseParenthesis(tokens, parse)
+        if (!result) {
+            return
+        }
+
+        const { records, consumed, rest } = result
+        const args = (records.items ?? []).flatMap((entry) =>
+            entry.type === 'evaluable' ? [entry.evaluable] : [],
+        )
+        yield [new CallValue(node, args, node.tokens.concat(consumed)), rest]
+    },
+}
 
 export const parenthesisStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_PARENTHESIS,

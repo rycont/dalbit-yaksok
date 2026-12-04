@@ -5,6 +5,13 @@ export const Runnable = Symbol('Runnable')
 export interface RunnableCapability {
     readonly run: (args: Map<SlotKey, ValueType>) => Promise<ValueType | void>
     readonly name: string | null
+    readonly parameters?: readonly CallParameter[]
+}
+
+export interface CallParameter {
+    readonly key: SlotKey
+    readonly name: string
+    readonly optional: boolean
 }
 
 export interface RunnableObject {

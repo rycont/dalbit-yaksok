@@ -16,7 +16,7 @@ import { indexComposer } from './rules/index'
 import { listStarter } from './rules/list'
 import { numberStarter } from './rules/number'
 import { keywordOperators, operators } from './rules/operator'
-import { parenthesisStarter } from './rules/parenthesis'
+import { callComposer, parenthesisStarter } from './rules/parenthesis'
 import { stringStarters } from './rules/string'
 import { typeOfComposer } from './rules/typeof'
 
@@ -33,6 +33,7 @@ const composers: ComposingTokenParser[] = [
     operators,
     keywordOperators,
     indexComposer,
+    callComposer,
     typeOfComposer,
 ]
 

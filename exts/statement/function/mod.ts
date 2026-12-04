@@ -161,6 +161,11 @@ const functionGrammer: RDRule = {
         }
 
         const slotKey = scope.addSlot(runnableSlot)
+        const parameters = Array.from(parameterSlots, ([parameter, key]) => ({
+            key,
+            name: parameter.name,
+            optional: parameter.optional,
+        }))
 
         const pattern = signatureResult.signature.headerParts.map((part) => {
             if (part.type === FunctionPartType.static) {
@@ -174,12 +179,32 @@ const functionGrammer: RDRule = {
             return parameterSlots.get(part.params[0])!
         })
 
-        scope.addBuilderPattern({
-            pattern,
-            build(args, tokens) {
-                return new FunctionInvoke(subscope, slotKey, args, tokens)
-            },
-        })
+        const [names] = pattern
+        const [, parameterPart] = signatureResult.signature.headerParts
+        const namedCall =
+            pattern.length === 2 &&
+            names instanceof Set &&
+            parameterPart?.type === FunctionPartType.parameter
+        if (namedCall) {
+            scope.addBuilderPattern({
+                pattern: [names],
+                build: (_args, tokens) =>
+                    new Identifier(
+                        scope,
+                        slotKey,
+                        tokens[0]?.value ?? header.signature.functionName,
+                        tokens,
+                    ),
+            })
+        }
+        if (!namedCall || parameterPart.params.length === 1) {
+            scope.addBuilderPattern({
+                pattern,
+                build(args, tokens) {
+                    return new FunctionInvoke(subscope, slotKey, args, tokens)
+                },
+            })
+        }
 
         if (testResult.type === '약속') {
             const [bodyTokens, bodyConsumed] = headerConsumed.block.consume()
@@ -198,6 +223,7 @@ const functionGrammer: RDRule = {
                           slotKey,
                           body,
                           line.validTokens.concat(body.tokens),
+                          parameters,
                       )
 
             instance.parsingErrors = body.validate().concat(header.validate())
@@ -228,6 +254,7 @@ const functionGrammer: RDRule = {
                 testResult.runtime,
                 bodyText,
                 line.validTokens.concat(ffiBody?.validTokens ?? []),
+                parameters,
             )
 
             instance.parsingErrors = header.validate()
