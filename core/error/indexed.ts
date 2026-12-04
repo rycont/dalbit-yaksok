@@ -51,7 +51,7 @@ export class NotProperIndexKeyType extends YaksokError<{
         super(props || {})
     }
 
-    get message() {
+    override get message() {
         return `${bold(blue(this.resource.targetNode?.tokens.map((t) => t.value).join('') || ''))}에 담긴 값은 ${this.resource.targetValue instanceof ListValue ? '숫자' : '문자'}로 값을 꺼낼 수 있어요.`
     }
 }

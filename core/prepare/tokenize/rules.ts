@@ -16,6 +16,7 @@ const OPERATORS = [
     '>=',
     '==',
     '!=',
+    '!',
 ]
 
 export const ASSIGNERS = ['=', '+=', '-=', '*=', '/=', '%=']
@@ -211,17 +212,20 @@ export const RULES: {
     },
     {
         type: TOKEN_TYPE.IDENTIFIER,
-        starter: IDENTIFIER_STARTER_REGEX,
+        starter: /[a-zA-Z_가-힣ㄱ-ㅎ@]/,
         parse: (code, index) => {
             let i = index
-            if (code[i]?.match(IDENTIFIER_STARTER_REGEX)) {
+            if (code[i] === '@' && code[i + 1]?.match(IDENTIFIER_REGEX)) {
+                i += 2
+            } else if (code[i]?.match(IDENTIFIER_STARTER_REGEX)) {
                 i++
-                while (i < code.length && code[i].match(IDENTIFIER_REGEX)) {
-                    i++
-                }
-                return { value: code.substring(index, i), newIndex: i }
+            } else {
+                return null
             }
-            return null
+            while (i < code.length && code[i].match(IDENTIFIER_REGEX)) {
+                i++
+            }
+            return { value: code.substring(index, i), newIndex: i }
         },
     },
     {
@@ -310,20 +314,6 @@ export const RULES: {
                 i++
             }
             return { value: code.substring(index, i), newIndex: i }
-        },
-    },
-    {
-        type: TOKEN_TYPE.MENTION,
-        starter: ['@'],
-        parse: (code, index) => {
-            let i = index + 1
-            while (i < code.length && code[i].match(IDENTIFIER_REGEX)) {
-                i++
-            }
-            if (i > index + 1) {
-                return { value: code.substring(index, i), newIndex: i }
-            }
-            return null
         },
     },
 ]

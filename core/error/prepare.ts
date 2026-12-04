@@ -11,6 +11,22 @@ import {
 
 import { YaksokError } from './common.ts'
 
+export class NonAtomicOperandError extends YaksokError {
+    readonly resolution = 'consider-another'
+
+    constructor(tokens: Token[]) {
+        super({ tokens })
+        this.message = '이 값의 범위를 명확히 하려면 괄호로 묶어 주세요.'
+    }
+}
+
+export class AmbiguousExpressionError extends YaksokError {
+    constructor(scope: Scope, tokens: Token[]) {
+        super({ scope, tokens })
+        this.message = '이 식을 여러 방식으로 읽을 수 있어요. 괄호로 범위를 명확히 해 주세요.'
+    }
+}
+
 export class CannotParseError extends YaksokError {
     constructor(props: { tokens: Token[]; scope: Scope }) {
         super(props)
@@ -102,16 +118,6 @@ export class UnexpectedEndOfCodeError extends YaksokError {
         } else {
             this.message = `코드가 완성되지 않고 끝났어요.`
         }
-    }
-}
-
-export class AmbiguousFormulaBoundary extends YaksokError {
-    constructor(props: { tokens: Token[]; scope?: Scope; node?: Node }) {
-        super(props)
-    }
-
-    override get message(): string {
-        return `약속과 계산의 경계가 명확하지 않아요. 약속과 계산의 결과에 괄호를 씌워서 명확히 해주세요.`
     }
 }
 

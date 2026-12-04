@@ -205,6 +205,9 @@ importers:
       '@dalbit-yaksok/statement-variable':
         specifier: workspace:*
         version: link:../exts/statement/variable
+      xstate:
+        specifier: 5.32.6
+        version: 5.32.6
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -349,12 +352,6 @@ importers:
       '@dalbit-yaksok/core':
         specifier: workspace:*
         version: link:../../core
-
-  exts/value/identifier:
-    dependencies:
-      '@dalbit-yaksok/core':
-        specifier: workspace:*
-        version: link:../../../core
 
   scripts:
     dependencies:
@@ -3559,6 +3556,9 @@ packages:
   wsl-utils@1.0.1:
     resolution: {integrity: sha512-c16PKLIRxBYpR3jSWsdS7SFp0COm5SOQdiFjY818dYFHJbMGuLBszpF07LBWmOS1uzrHa9VGdynsEgoeKy0oOQ==}
     engines: {node: '>=20'}
+
+  xstate@5.32.6:
+    resolution: {integrity: sha512-WfA8WNrh6r9osuGwVm+aIPM4jmMW2LKHV1Yv9thYpOtL4HVF/kobh95K/O8v2jDCpDmP2EoY+6uvuqHXCZ6ZLw==}
 
   xxhash-wasm@1.1.0:
     resolution: {integrity: sha512-147y/6YNh+tlp6nd/2pWq38i9h6mz/EuQ6njIrmW8D1BS5nCqs0P6DG+m6zTGnNz5I+uhZ0SHxBs9BsPrwcKDA==}
@@ -7261,6 +7261,8 @@ snapshots:
     dependencies:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
+
+  xstate@5.32.6: {}
 
   xxhash-wasm@1.1.0: {}
 

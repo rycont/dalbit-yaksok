@@ -31,7 +31,7 @@ export class Sequence extends Node {
         super()
     }
 
-    validate(): YaksokError[] {
+    override validate(): YaksokError[] {
         return this.parsingErrors
     }
 }
@@ -83,6 +83,7 @@ export class TupleLiteral extends Evaluable<Evaluable[]> {
 
     constructor(
         subnode: Evaluable[],
+        public closingParenthesis: Expression | null,
         public override tokens: Token[],
     ) {
         super()
@@ -103,7 +104,19 @@ export class TupleLiteral extends Evaluable<Evaluable[]> {
             .flatMap((item) => item.validate())
             .concat(this.parsingErrors)
 
-        return errors
+        const bracketErrors = this.closingParenthesis
+            ? []
+            : [
+                  new BrokenBracketError({
+                      resource: {
+                          message: `튜플에는 닫는 괄호가 필요해요. 쉼표로 값을 나열하고 나서, ${blue(')')}로 튜플을 닫아주세요.`,
+                      },
+                      node: this,
+                      scope: this.scope,
+                  }),
+              ]
+
+        return errors.concat(bracketErrors)
     }
 }
 
@@ -114,6 +127,7 @@ export class IndexFetch extends Evaluable {
         public list: Evaluable<SubnodeScheme>,
         public index: Evaluable<SubnodeScheme>,
         public override tokens: Token[],
+        public closingBracket?: Expression | null,
     ) {
         super()
     }
@@ -253,6 +267,19 @@ export class IndexFetch extends Evaluable {
             ...(this.index.validate() || []),
         ]
 
-        return errors
+        const bracketErrors =
+            this.closingBracket === null
+                ? [
+                      new BrokenBracketError({
+                          resource: {
+                              message: `값을 가져올 인덱스에는 닫는 괄호가 필요해요. ${blue(']')}로 인덱스를 닫아주세요.`,
+                          },
+                          node: this,
+                          scope: this.scope,
+                      }),
+                  ]
+                : []
+
+        return errors.concat(bracketErrors)
     }
 }

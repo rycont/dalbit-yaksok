@@ -1,24 +1,31 @@
 import {
     AlreadyDefinedFunctionError,
+    CapabilityType,
+    Identifier,
     MissingStatementBody,
     Scope,
     TOKEN_TYPE,
+    TupleLiteral,
     UnexpectedTokenError,
+    ValueWithParenthesis,
 } from '@dalbit-yaksok/core'
-import type { Extension, Token, RDRule } from '@dalbit-yaksok/core'
+import type { Extension, Token, RDRule, SlotKey } from '@dalbit-yaksok/core'
 
 import { j } from '@dalbit-yaksok/pattern'
 import { extractSignature } from './extract-signature.ts'
 import { FunctionDeclareHeader } from './node/header.ts'
-import { createCallingRules } from './calling-rule/create.ts'
-import { DeclareEvent, DeclareFFI, DeclareFunction } from './node/declare.ts'
-import { createEventSubscriptionRules } from './calling-rule/event.ts'
+import { FunctionInvoke } from './node/invoke.ts'
+import { FunctionPartType } from './type.ts'
+import type { ParameterElement } from './type.ts'
+import { DeclareFFI, DeclareFunction } from './node/declare.ts'
 import { ReturnStatement } from './node/return.ts'
 import {
-    createCallbackFunctionSlot,
     createFunctionSlot,
     createParameterSlot,
+    PARAMETER_GROUP_SLOT_TYPE,
+    type ParameterGroupSlot,
 } from './slot.ts'
+import { createBlockParameterRule } from './calling-rule/block.ts'
 
 export * from './error/no-static.ts'
 export * from './error/missing-required.ts'
@@ -67,6 +74,8 @@ const 번역Pattern = j
     ])
     .compile()
 
+// 구독 규칙을 BuilderPattern으로 옮길 때까지 이벤트 선언 파싱을 비활성화한다.
+/*
 const 이벤트Pattern = j
     .type<Token[]>()
     .list([
@@ -90,6 +99,7 @@ const 이벤트Pattern = j
         j.type<Token>().space().select('signature'),
     ])
     .compile()
+*/
 
 const functionGrammer: RDRule = {
     name: '약속(함수) 만들기',
@@ -99,8 +109,7 @@ const functionGrammer: RDRule = {
 
         const testResult =
             번역Pattern.func(번역Pattern.id, line.validTokens) ||
-            약속Pattern.func(약속Pattern.id, line.validTokens) ||
-            이벤트Pattern.func(이벤트Pattern.id, line.validTokens)
+            약속Pattern.func(약속Pattern.id, line.validTokens)
 
         if (!testResult) {
             return null
@@ -125,16 +134,65 @@ const functionGrammer: RDRule = {
             )
         }
 
-        const subscope = new Scope({
+        const parameterScope = new Scope({
             parent: scope,
         })
 
-        const parameterSlots = new Map(
-            header.signature.parameterScheme.map((p) => [
-                p,
-                subscope.addSlot(createParameterSlot(p.name)),
-            ]),
-        )
+        const { headerParts } = header.signature
+        const lastPart = headerParts.at(-1)
+        const namedCall =
+            headerParts.length === 2 &&
+            headerParts[0].type === FunctionPartType.static &&
+            lastPart?.type === FunctionPartType.parameter
+        const namedGroupCall =
+            namedCall &&
+            testResult.type === '약속' &&
+            lastPart.params.length > 1
+        const interleaved =
+            lastPart?.type !== FunctionPartType.parameter ||
+            headerParts.slice(0, -1).some(
+                (part) => part.type === FunctionPartType.parameter,
+            )
+        const parameterSlots = new Map<ParameterElement, SlotKey>()
+        const pattern = headerParts.map((part) => {
+            if (part.type === FunctionPartType.static) {
+                return new Set(
+                    part.names
+                        .filter((token) => token.type === TOKEN_TYPE.IDENTIFIER)
+                        .map((token) => token.value),
+                )
+            }
+
+            const destructured =
+                testResult.type === '약속' &&
+                part.params.length > 1 &&
+                (namedGroupCall || interleaved)
+
+            const members = part.params.map((parameter) => {
+                const { name, optional } = parameter
+                const key = parameterScope.addSlot(
+                    createParameterSlot(name, optional),
+                )
+                if (!destructured || namedGroupCall) {
+                    parameterSlots.set(parameter, key)
+                }
+                parameterScope.addBuilderPattern({
+                    pattern: [new Set([name])],
+                    build: (_args, tokens) =>
+                        new Identifier(parameterScope, key, name, tokens),
+                })
+                return key
+            })
+            if (destructured) {
+                const group: ParameterGroupSlot = {
+                    type: PARAMETER_GROUP_SLOT_TYPE,
+                    name: null,
+                    members,
+                }
+                return parameterScope.addSlot(group)
+            }
+            return members[0]
+        })
 
         const runnableSlot = createFunctionSlot(header.signature.functionName)
         const hasDuplicatedHeader = scope.slots
@@ -154,19 +212,77 @@ const functionGrammer: RDRule = {
         }
 
         const slotKey = scope.addSlot(runnableSlot)
+        const parameters = Array.from(parameterSlots.values())
 
-        const callingRules = createCallingRules(
-            signatureResult.signature,
-            scope,
-            slotKey,
-            parameterSlots,
-        )
+        const [names, groupKey] = pattern
+        if (
+            namedGroupCall &&
+            names instanceof Set &&
+            typeof groupKey === 'symbol'
+        ) {
+            scope.addBuilderPattern({
+                pattern: [names, groupKey],
+                build(args, tokens) {
+                    const argument = args.get(groupKey)
+                    if (
+                        argument instanceof ValueWithParenthesis ||
+                        (argument instanceof TupleLiteral &&
+                            argument.subnode.length > lastPart.params.length)
+                    ) {
+                        return null
+                    }
+                    return new FunctionInvoke(scope, slotKey, args, tokens)
+                },
+            })
+        }
+        if (namedCall && names instanceof Set) {
+            scope.addBuilderPattern({
+                pattern: [names],
+                build: (_args, tokens) =>
+                    new Identifier(
+                        scope,
+                        slotKey,
+                        tokens[0]?.value ?? header.signature.functionName,
+                        tokens,
+                    ),
+            })
+        }
+        if (
+            (!namedCall || lastPart.params.length === 1) &&
+            pattern.every((part) => part !== undefined)
+        ) {
+            scope.addBuilderPattern({
+                pattern,
+                build(args, tokens) {
+                    return new FunctionInvoke(scope, slotKey, args, tokens)
+                },
+            })
+        }
+
+        const head = pattern.slice(0, -1)
+        if (
+            head.length > 0 &&
+            head.every((part) => part instanceof Set) &&
+            lastPart?.type === FunctionPartType.parameter &&
+            lastPart.params.length > 0
+        ) {
+            scope.addRuleList({
+                statement: [
+                    createBlockParameterRule(
+                        header.signature.functionName,
+                        head,
+                        parameterSlots,
+                        slotKey,
+                    ),
+                ],
+            })
+        }
 
         if (testResult.type === '약속') {
             const [bodyTokens, bodyConsumed] = headerConsumed.block.consume()
-            scope.addRuleList(callingRules)
 
-            const body = parse.statement(bodyTokens, subscope)
+            const localScope = new Scope({ parent: parameterScope })
+            const body = parse.statement(bodyTokens, localScope)
 
             if (body.statements.length === 0) {
                 body.tokens = line.validTokens
@@ -180,6 +296,8 @@ const functionGrammer: RDRule = {
                           slotKey,
                           body,
                           line.validTokens.concat(body.tokens),
+                          parameterScope,
+                          parameters,
                       )
 
             instance.parsingErrors = body.validate().concat(header.validate())
@@ -210,6 +328,8 @@ const functionGrammer: RDRule = {
                 testResult.runtime,
                 bodyText,
                 line.validTokens.concat(ffiBody?.validTokens ?? []),
+                parameterScope,
+                parameters,
             )
 
             instance.parsingErrors = header.validate()
@@ -220,39 +340,9 @@ const functionGrammer: RDRule = {
                 instance.parsingErrors = instance.parsingErrors.concat(error)
             }
 
-            scope.addRuleList(callingRules)
-
             return {
                 instance,
                 consumed: ffiConsumed,
-            }
-        } else if (testResult.type === '이벤트') {
-            const callbackSlot = createCallbackFunctionSlot()
-            const callbackSlotKey = subscope.addSlot(callbackSlot)
-
-            const eventSubscriptionRule = createEventSubscriptionRules(
-                signatureResult.signature,
-                slotKey,
-                scope,
-                parameterSlots,
-                callbackSlotKey,
-            )
-
-            scope.addRuleList(eventSubscriptionRule)
-
-            const instance = new DeclareEvent(
-                scope,
-                testResult.id,
-                slotKey,
-                callbackSlotKey,
-                line.validTokens,
-            )
-
-            instance.parsingErrors = header.validate()
-
-            return {
-                instance,
-                consumed: headerConsumed,
             }
         }
 

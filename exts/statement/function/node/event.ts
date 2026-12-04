@@ -1,5 +1,6 @@
 import {
     Block,
+    Evaluable,
     Token,
     YaksokError,
     Scope,
@@ -7,10 +8,10 @@ import {
     RunFrame,
     ReferenceSlot,
     SlotKey,
+    ValueType,
     isRunnable,
     Runnable,
 } from '@dalbit-yaksok/core'
-import { InvokingArguments } from './arguments'
 import { FunctionObject } from '../value/function'
 
 export class SubscribeEvent implements Statement {
@@ -24,22 +25,29 @@ export class SubscribeEvent implements Statement {
         referenceSlot: SlotKey,
         private callbackSlotKey: SlotKey,
         private readonly body: Block,
-        private invokingArguments: InvokingArguments,
+        private readonly args: Map<SlotKey, Evaluable>,
         public readonly tokens: Token[],
     ) {
         this[ReferenceSlot] = referenceSlot
     }
 
     async execute(runFrame: RunFrame): Promise<void> {
-        const args = await this.invokingArguments.execute(runFrame)
-
         const event = runFrame.get(this[ReferenceSlot])
 
         if (!isRunnable(event)) {
             throw ''
         }
 
-        const argsWithBodySymbol = new Map(args)
+        const argsWithBodySymbol = new Map(
+            await Promise.all(
+                this.args
+                    .entries()
+                    .map(async ([key, value]): Promise<[SlotKey, ValueType]> => [
+                        key,
+                        await value.execute(runFrame),
+                    ]),
+            ),
+        )
         argsWithBodySymbol.set(
             this.callbackSlotKey,
             new FunctionObject(null, this.body, runFrame),
@@ -49,10 +57,10 @@ export class SubscribeEvent implements Statement {
     }
 
     validate(): YaksokError[] {
-        const subnodeErrors = this.invokingArguments.validate()
-
-        const bodyErrors = this.body.validate()
-
-        return subnodeErrors.concat(bodyErrors)
+        return this.args
+            .values()
+            .flatMap((value) => value.validate())
+            .toArray()
+            .concat(this.parsingErrors, this.body.validate())
     }
 }

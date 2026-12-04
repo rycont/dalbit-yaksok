@@ -3,7 +3,6 @@ import {
     Evaluable,
     isTruthy,
     LoopWithoutBodyError,
-    NodeCapability,
     onRunChild,
     Statement,
     Token,
@@ -16,7 +15,6 @@ import { BreakSignal } from '../break/signal'
 
 export class ConditionalLoop implements Statement {
     static friendlyName = '반복 동안'
-    static accepts = [NodeCapability.LOOP_CONTROL]
     public parsingErrors: YaksokError[] = []
 
     constructor(

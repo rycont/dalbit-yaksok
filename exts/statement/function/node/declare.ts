@@ -21,6 +21,8 @@ export class DeclareFunction implements Statement {
         private slot: SlotKey,
         private body: Block,
         public tokens: Token[],
+        private parameterScope: Scope,
+        private parameters: readonly SlotKey[],
     ) {}
 
     execute(runFrame: RunFrame) {
@@ -28,6 +30,8 @@ export class DeclareFunction implements Statement {
             this.scope.slots.get(this.slot)!.name,
             this.body,
             runFrame,
+            this.parameterScope,
+            this.parameters,
         )
 
         runFrame.set(this.slot, runnable)
@@ -49,6 +53,8 @@ export class DeclareFFI implements Statement {
         public runtime: string,
         public body: string,
         public tokens: Token[],
+        private parameterScope: Scope,
+        private parameters: readonly SlotKey[],
     ) {}
 
     public parsingErrors: YaksokError[] = []
@@ -60,6 +66,8 @@ export class DeclareFFI implements Statement {
                 this.body,
                 this.runtime,
                 runFrame,
+                this.parameterScope,
+                this.parameters,
             )
 
             runFrame.set(this.slotKey, runnable)

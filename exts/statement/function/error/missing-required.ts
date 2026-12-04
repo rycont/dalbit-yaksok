@@ -4,7 +4,7 @@ export class MissingRequiredArgumentError extends YaksokError<{
     names: string[]
 }> {
     constructor(props: {
-        tokens: Token[]
+        tokens?: Token[]
         resource: { names: string[] }
         scope: Scope
     }) {

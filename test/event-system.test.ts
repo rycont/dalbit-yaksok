@@ -286,3 +286,66 @@ test('이벤트 안에서 외부 변수 수정하기', async () => {
 
     expect(output).toBe('정지 중\n가는 중\n')
 })
+
+test('한 단어 이벤트 구독 및 실행', async () => {
+    let output = ''
+    const session = new YaksokSession({
+        stdout(value) {
+            output += value + '\n'
+        },
+    })
+
+    const codeFile = session.addModule(
+        'main',
+        `
+이벤트(PING), 삑
+
+삑
+    "울림" 보여주기
+`,
+    )
+
+    session.eventCreation.sub('PING', async (_, callback, terminate) => {
+        await callback()
+        terminate()
+    })
+
+    await codeFile.run()
+
+    expect(output).toBe('울림\n')
+})
+
+test('한 단어 이벤트를 @mention으로 구독하기', async () => {
+    let output = ''
+    const session = new YaksokSession({
+        stdout(value) {
+            output += value + '\n'
+        },
+    })
+
+    await session
+        .addModule(
+            'device',
+            `
+이벤트(PING), 삑
+`,
+        )
+        .run()
+
+    const codeFile = session.addModule(
+        'main',
+        `
+@device 삑
+    "울림" 보여주기
+`,
+    )
+
+    session.eventCreation.sub('PING', async (_, callback, terminate) => {
+        await callback()
+        terminate()
+    })
+
+    await codeFile.run()
+
+    expect(output).toBe('울림\n')
+})

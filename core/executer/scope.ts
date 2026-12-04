@@ -7,14 +7,22 @@ import {
     Slot,
     Brand,
     EmptyValue,
+    SlotPattern,
+    Evaluable,
+    Token,
 } from '@dalbit-yaksok/core'
 
 export type SlotKey = Brand<symbol, 'SlotKey'>
+export interface BuilderPattern {
+    pattern: SlotPattern
+    build(args: Map<SlotKey, Evaluable>, tokens: Token[]): Evaluable | null
+}
 
 export class Scope {
     parent: Scope | null
 
     public slots = new Map<SlotKey, Slot>()
+    public builderPatterns: readonly BuilderPattern[] = []
 
     public readonly id: string = crypto.randomUUID()
 
@@ -34,15 +42,17 @@ export class Scope {
               },
     ) {
         if ('session' in config) {
-            this.parent = config.session.baseFrame?.scope || null
+            this.parent =
+                config.session.baseFrame?.scope ??
+                config.session.globalScope ??
+                null
             this.codeFile = config.codeFile
             this.session = config.session
 
-            const extendedRules = {
-                rd: config.session.extensions.flatMap(
+            const extendedRules: RuleList = {
+                statement: config.session.extensions.flatMap(
                     (e) => e.capabilties.Grammer || [],
                 ),
-                sr: [],
             }
 
             this.ruleList = extendedRules
@@ -52,8 +62,7 @@ export class Scope {
             this.codeFile = config.parent.codeFile
 
             this.ruleList = {
-                rd: [],
-                sr: [],
+                statement: [],
             }
         }
     }
@@ -103,6 +112,10 @@ export class Scope {
 
     public addRuleList(ruleList: RuleList) {
         this.ruleList = concatRuleList([this.ruleList, ruleList])
+    }
+
+    public addBuilderPattern(builderPattern: BuilderPattern) {
+        this.builderPatterns = this.builderPatterns.concat(builderPattern)
     }
 
     public *enumerateParent(): Generator<Scope> {

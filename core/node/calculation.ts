@@ -1,33 +1,20 @@
 import {
-    AmbiguousFormulaBoundary,
-    AndOperator,
     BooleanValue,
-    DivideOperator,
-    EqualOperator,
+    BrokenBracketError,
     Evaluable,
+    Expression,
     FormulaStackUnderflowError,
-    GreaterThanOperator,
-    GreaterThanOrEqualOperator,
-    IntegerDivideOperator,
     InvalidFormulaError,
-    LessThanOperator,
-    LessThanOrEqualOperator,
-    MinusOperator,
-    ModularOperator,
-    MultiplyOperator,
+    NonAtomicOperandError,
     NotBooleanTypeError,
-    NotEqualOperator,
     Operator,
-    OrOperator,
-    PlusOperator,
-    PowerOperator,
-    RangeOperator,
     RunFrame,
     Scope,
     Token,
     ValueType,
     YaksokError,
 } from '@dalbit-yaksok/core'
+import { blue } from '../util/terminal.ts'
 // import { FunctionInvoke } from '@dalbit-yaksok/statement-function'
 
 export class ValueWithParenthesis extends Evaluable<Evaluable> {
@@ -35,6 +22,7 @@ export class ValueWithParenthesis extends Evaluable<Evaluable> {
 
     constructor(
         value: Evaluable,
+        public closingParenthesis: Expression | null,
         public override tokens: Token[],
     ) {
         super()
@@ -47,7 +35,21 @@ export class ValueWithParenthesis extends Evaluable<Evaluable> {
     }
 
     override validate(): YaksokError[] {
-        return this.subnode.validate()
+        const errors = this.subnode.validate()
+
+        const bracketErrors = this.closingParenthesis
+            ? []
+            : [
+                  new BrokenBracketError({
+                      resource: {
+                          message: `괄호로 묶은 값에는 닫는 괄호가 필요해요. ${blue(')')}로 괄호를 닫아주세요.`,
+                      },
+                      node: this,
+                      scope: this.scope,
+                  }),
+              ]
+
+        return errors.concat(bracketErrors)
     }
 }
 
@@ -86,28 +88,24 @@ export class NotExpression extends Evaluable<Evaluable> {
 export class Formula extends Evaluable<(Evaluable | Operator)[]> {
     static override friendlyName = '계산식'
 
-    public parsingErrors: YaksokError[] = []
+    public override parsingErrors: YaksokError[] = []
+
+    override get isNonAtomicOperand(): boolean {
+        return true
+    }
 
     constructor(
-        scope: Scope,
         terms: (Evaluable | Operator)[],
         public override tokens: Token[],
     ) {
         super()
 
-        if (terms[terms.length - 1] instanceof FunctionInvoke) {
-            this.parsingErrors = this.parsingErrors.concat([
-                new AmbiguousFormulaBoundary({
-                    tokens: terms[terms.length - 2].tokens.concat(
-                        terms[terms.length - 1].tokens,
-                    ),
-                    node: this,
-                    scope: scope,
-                }),
-            ])
-        }
-
         this.subnode = terms
+        for (const term of terms) {
+            if (term instanceof Evaluable && term.isNonAtomicOperand) {
+                this.parsingErrors.push(new NonAtomicOperandError(term.tokens))
+            }
+        }
     }
 
     override async execute(runFrame: RunFrame): Promise<ValueType> {
@@ -116,36 +114,36 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
 
         for (const item of rpn) {
             if (item instanceof Operator) {
-                const right = stack.pop()
-                const left = stack.pop()
-
-                if (!left || !right) {
+                if (stack.length < item.arity) {
                     throw new FormulaStackUnderflowError({
                         resource: { formula: this },
                         tokens: this.tokens,
                     })
                 }
 
+                const operands = stack.splice(stack.length - item.arity)
+
+                // 피연산자(들) 뒤에 연산자 토큰을 붙인다. 이항 연산자의
+                // 오른쪽 피연산자가 있으면 그 토큰이 맨 뒤에 온다.
                 const combinedTokens = [
-                    ...left.tokens,
+                    ...operands[0].tokens,
                     ...item.tokens,
-                    ...right.tokens,
+                    ...(operands[1]?.tokens ?? []),
                 ]
 
                 // 연산자 결과도 thunk로 올림 — 피연산자가 먼저 평가된 후 combined 토큰 리포트
-                const leftThunk = left.thunk
-                const rightThunk = right.thunk
+                const operandThunks = operands.map((operand) => operand.thunk)
                 stack.push({
                     thunk: async () => {
                         try {
                             const result = await item.call(
-                                leftThunk,
-                                rightThunk,
+                                operandThunks[0],
+                                operandThunks[1],
                             )
                             return result
                         } catch (e) {
                             if (e instanceof YaksokError && !e.scope) {
-                                e.scope = this.scope
+                                e.scope = runFrame.scope
                             }
 
                             throw e
@@ -214,49 +212,13 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
     }
 
     private shouldPopOperator(current: Operator, top: Operator): boolean {
-        const currentPrecedence = this.getPrecedence(current)
-        const topPrecedence = this.getPrecedence(top)
-
-        if (current instanceof PowerOperator) {
+        if (current.rightAssociative) {
             // Right associative: pop only if top has GREATER precedence
-            return topPrecedence > currentPrecedence
+            return top.precedence > current.precedence
         }
 
         // Left associative: pop if top has GREATER OR EQUAL precedence
-        return topPrecedence >= currentPrecedence
-    }
-
-    private getPrecedence(operator: Operator): number {
-        if (operator instanceof PowerOperator) return 5
-        if (
-            operator instanceof MultiplyOperator ||
-            operator instanceof DivideOperator ||
-            operator instanceof IntegerDivideOperator ||
-            operator instanceof ModularOperator
-        ) {
-            return 4
-        }
-        if (
-            operator instanceof PlusOperator ||
-            operator instanceof MinusOperator
-        ) {
-            return 3
-        }
-        if (
-            operator instanceof GreaterThanOperator ||
-            operator instanceof LessThanOperator ||
-            operator instanceof GreaterThanOrEqualOperator ||
-            operator instanceof LessThanOrEqualOperator ||
-            operator instanceof EqualOperator ||
-            operator instanceof NotEqualOperator ||
-            operator instanceof RangeOperator
-        ) {
-            return 2
-        }
-        if (operator instanceof AndOperator) return 1
-        if (operator instanceof OrOperator) return 0
-
-        return -1
+        return top.precedence >= current.precedence
     }
 
     public injectParsingError(parsingError: YaksokError) {

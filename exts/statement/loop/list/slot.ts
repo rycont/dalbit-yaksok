@@ -1,4 +1,4 @@
-import { Slot } from '@dalbit-yaksok/core'
+import type { Slot } from '@dalbit-yaksok/core'
 
 export const INDICATOR_SLOT_TYPE = Symbol('INDICATOR')
 

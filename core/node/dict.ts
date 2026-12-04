@@ -1,4 +1,5 @@
 import {
+    BrokenBracketError,
     Evaluable,
     Expression,
     IndexedValue,
@@ -7,6 +8,7 @@ import {
     YaksokError,
     RunFrame,
 } from '@dalbit-yaksok/core'
+import { blue } from '../util/terminal.ts'
 
 export class KeyValuePair extends Expression<Evaluable> {
     static override friendlyName = '키-값 쌍'
@@ -38,6 +40,7 @@ export class DictLiteral extends Evaluable<KeyValuePair[]> {
 
     constructor(
         pairs: KeyValuePair[],
+        public closingBrace: Expression | null,
         public override tokens: Token[] = [],
     ) {
         super()
@@ -47,7 +50,19 @@ export class DictLiteral extends Evaluable<KeyValuePair[]> {
     override validate(): YaksokError[] {
         const errors = this.subnode.flatMap((pair) => pair.subnode.validate())
 
-        return errors
+        const bracketErrors = this.closingBrace
+            ? []
+            : [
+                  new BrokenBracketError({
+                      resource: {
+                          message: `사전에는 닫는 괄호가 필요해요. ${blue('}')}로 사전을 닫아주세요.`,
+                      },
+                      node: this,
+                      scope: this.scope,
+                  }),
+              ]
+
+        return errors.concat(bracketErrors)
     }
 
     override async execute(runFrame: RunFrame): Promise<ValueType> {
