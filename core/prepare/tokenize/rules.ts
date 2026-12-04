@@ -16,6 +16,7 @@ const OPERATORS = [
     '>=',
     '==',
     '!=',
+    '!',
 ]
 
 export const ASSIGNERS = ['=', '+=', '-=', '*=', '/=', '%=']

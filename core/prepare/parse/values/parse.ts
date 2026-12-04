@@ -11,12 +11,18 @@ import {
     StartingTokenParser,
     ValueParseResult,
 } from './rule'
+import { booleanStarter } from './rules/boolean'
 import { dictStarter } from './rules/dict'
 import { emptyStarter } from './rules/empty'
 import { indexComposer } from './rules/index'
 import { listStarter } from './rules/list'
 import { numberStarter } from './rules/number'
-import { keywordOperators, operators } from './rules/operator'
+import {
+    keywordOperators,
+    operators,
+    postfixNotComposer,
+    prefixNotStarter,
+} from './rules/operator'
 import { callComposer, parenthesisStarter } from './rules/parenthesis'
 import { stringStarters } from './rules/string'
 import { typeOfComposer } from './rules/typeof'
@@ -26,6 +32,8 @@ type ValueParserCaller = StartingTokenParser | ComposingTokenParser
 const starters: StartingTokenParser[] = [
     numberStarter,
     emptyStarter,
+    booleanStarter,
+    prefixNotStarter,
     ...stringStarters,
     listStarter,
     dictStarter,
@@ -34,6 +42,7 @@ const starters: StartingTokenParser[] = [
 const composers: ComposingTokenParser[] = [
     operators,
     keywordOperators,
+    postfixNotComposer,
     indexComposer,
     callComposer,
     typeOfComposer,

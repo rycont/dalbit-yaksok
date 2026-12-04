@@ -12,6 +12,8 @@ import {
     ModularOperator,
     MultiplyOperator,
     NotEqualOperator,
+    NotExpression,
+    NotOperator,
     OrOperator,
     PlusOperator,
     PowerOperator,
@@ -20,7 +22,7 @@ import {
 } from '../../../../mod'
 import type { Operator, Scope, Token } from '../../../../mod'
 
-import type { ComposingTokenParser } from '../rule'
+import type { ComposingTokenParser, StartingTokenParser } from '../rule'
 
 type OperatorClass = new (scope: Scope | undefined, tokens: Token[]) => Operator
 
@@ -67,9 +69,10 @@ const parseOperator: ComposingTokenParser['parse'] = function* (
     const leftTerms = node instanceof Formula ? node.subnode : [node]
 
     for (const [right, leftTokens] of parse(tokens.slice(1))) {
+        const rightTerms = right instanceof Formula ? right.subnode : [right]
         yield [
             new Formula(
-                [...leftTerms, operator, right],
+                [...leftTerms, operator, ...rightTerms],
                 node.tokens.concat(
                     tokens.slice(0, tokens.length - leftTokens.length),
                 ),
@@ -91,4 +94,39 @@ export const keywordOperators: ComposingTokenParser = {
     value: new Set(Object.keys(keywordOperatorClasses)),
     sequential: true,
     parse: parseOperator,
+}
+
+export const postfixNotComposer: ComposingTokenParser = {
+    tokenType: TOKEN_TYPE.IDENTIFIER,
+    value: new Set([NotOperator.sign]),
+    *parse(node, tokens) {
+        const [token] = tokens
+        const terms = node instanceof Formula ? node.subnode : [node]
+        yield [
+            new Formula(
+                [...terms, new NotOperator(undefined, [token])],
+                node.tokens.concat(token),
+            ),
+            tokens.slice(1),
+        ]
+    },
+}
+
+export const prefixNotStarter: StartingTokenParser = {
+    tokenType: TOKEN_TYPE.OPERATOR,
+    value: new Set(['!']),
+    *parse(tokens, parse) {
+        for (const [operand, rest] of parse(tokens.slice(1))) {
+            if (operand instanceof Formula) {
+                continue
+            }
+            yield [
+                new NotExpression(
+                    operand,
+                    tokens.slice(0, tokens.length - rest.length),
+                ),
+                rest,
+            ]
+        }
+    },
 }
