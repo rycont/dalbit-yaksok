@@ -1,7 +1,19 @@
-import { Token, Scope, YaksokError, Statement } from '@dalbit-yaksok/core'
+import {
+    Token,
+    Scope,
+    YaksokError,
+    Statement,
+    StatementCapability,
+    StatementObject,
+} from '@dalbit-yaksok/core'
 import { ContinueSignal } from './signal'
 
-export class Continue implements Statement {
+export class Continue implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: () => this.execute(),
+        }
+    }
     static friendlyName = '다음 반복'
     public parsingErrors: YaksokError[] = []
 

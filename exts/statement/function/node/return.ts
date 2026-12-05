@@ -3,13 +3,20 @@ import {
     RunFrame,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     YaksokError,
 } from '@dalbit-yaksok/core'
 
 import { ReturnSignal } from '../signal'
 
-export class ReturnStatement implements Statement {
+export class ReturnStatement implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '반환하기'
     public parsingErrors: YaksokError[] = []
 

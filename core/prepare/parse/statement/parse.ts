@@ -1,7 +1,7 @@
 import {
     TokenLine,
     IncompleteEvaluable,
-    Statement,
+    StatementObject,
     parseValue,
     Block,
     FactoryResult,
@@ -15,7 +15,7 @@ import {
     EmptyEvaluable,
 } from '@dalbit-yaksok/core'
 
-export function parseStatement(lines: TokenLine[], scope: Scope): Statement[] {
+export function parseStatement(lines: TokenLine[], scope: Scope): StatementObject[] {
     const parsed =
         scope
             .getRuleListStack()

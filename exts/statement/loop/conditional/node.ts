@@ -5,6 +5,8 @@ import {
     RunFrame,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     YaksokError,
     isTruthy,
@@ -13,7 +15,12 @@ import {
 import { ContinueSignal } from '../continue/signal'
 import { BreakSignal } from '../break/signal'
 
-export class ConditionalLoop implements Statement {
+export class ConditionalLoop implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '반복 동안'
     public parsingErrors: YaksokError[] = []
 

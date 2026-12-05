@@ -6,6 +6,8 @@ import {
     RunFrame,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     YaksokError,
     onRunChild,
@@ -13,7 +15,12 @@ import {
 import { ContinueSignal } from '../continue/signal'
 import { BreakSignal } from '../break/signal'
 
-export class CountLoop implements Statement {
+export class CountLoop implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '횟수 반복'
     public parsingErrors: YaksokError[] = []
 

@@ -12,7 +12,7 @@ import {
     blue,
     dim,
     ValueType,
-    Statement,
+    StatementObject,
 } from '@dalbit-yaksok/core'
 
 export class YaksokError<T = unknown> extends Error {
@@ -23,7 +23,7 @@ export class YaksokError<T = unknown> extends Error {
     child?: YaksokError
     scope?: Scope
     node?: Node
-    statement?: Statement
+    statement?: StatementObject
 
     constructor(props: {
         node?: Node
@@ -31,7 +31,7 @@ export class YaksokError<T = unknown> extends Error {
         position?: Position
         tokens?: Token[]
     })
-    constructor(props: { statement: Statement })
+    constructor(props: { statement: StatementObject })
     constructor(props: {
         node?: Node
         scope?: Scope
@@ -43,9 +43,9 @@ export class YaksokError<T = unknown> extends Error {
         node?: Node
         scope?: Scope
         position?: Position
-        resource?: T
+        resource: T
         tokens?: Token[]
-        statement?: Statement
+        statement?: StatementObject
     }) {
         super()
 

@@ -4,6 +4,8 @@ import {
     Scope,
     YaksokError,
     Statement,
+    StatementCapability,
+    StatementObject,
     RunFrame,
     SlotKey,
 } from '@dalbit-yaksok/core'
@@ -11,7 +13,12 @@ import { FFIObject } from '../value/ffi'
 import { FunctionObject } from '../value/function'
 import { EventSubscriptionObject } from '../value/event'
 
-export class DeclareFunction implements Statement {
+export class DeclareFunction implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '새 약속 만들기'
 
     public parsingErrors: YaksokError[] = []
@@ -43,7 +50,12 @@ export class DeclareFunction implements Statement {
     }
 }
 
-export class DeclareFFI implements Statement {
+export class DeclareFFI implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '번역 만들기'
 
     constructor(
@@ -86,7 +98,12 @@ export class DeclareFFI implements Statement {
     }
 }
 
-export class DeclareEvent implements Statement {
+export class DeclareEvent implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '새 이벤트 만들기'
     public parsingErrors: YaksokError[] = []
 

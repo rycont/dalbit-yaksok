@@ -5,6 +5,8 @@ import {
     YaksokError,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     RunFrame,
     ReferenceSlot,
     SlotKey,
@@ -14,7 +16,12 @@ import {
 } from '@dalbit-yaksok/core'
 import { FunctionObject } from '../value/function'
 
-export class SubscribeEvent implements Statement {
+export class SubscribeEvent implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '이벤트 구독하기'
     public parsingErrors: YaksokError[] = []
 

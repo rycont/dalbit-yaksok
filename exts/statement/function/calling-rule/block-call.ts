@@ -6,7 +6,7 @@ import type {
     Scope,
     SlotKey,
     SlotPattern,
-    Statement,
+    StatementObject,
     TokenLine,
 } from '@dalbit-yaksok/core'
 
@@ -19,7 +19,7 @@ export function createBlockCallRule(
         body: TokenLine[],
         parse: FactoryParsers,
         scope: Scope,
-    ) => Statement,
+    ) => StatementObject,
 ): RDRule {
     return {
         name,

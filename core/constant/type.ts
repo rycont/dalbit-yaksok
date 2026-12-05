@@ -1,6 +1,6 @@
 import type {
     Token,
-    Statement,
+    StatementObject,
     LineFetcher,
     EvaluableObject,
     Scope,
@@ -33,7 +33,7 @@ export interface RDRule {
 }
 
 export interface FactoryResult {
-    instance: Statement
+    instance: StatementObject
     consumed: LineFetcher
     scope?: Scope
 }

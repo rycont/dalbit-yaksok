@@ -5,12 +5,19 @@ import {
     RunFrame,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     YaksokError,
     assignerToOperatorMap,
 } from '@dalbit-yaksok/core'
 
-export class SetVariable implements Statement {
+export class SetVariable implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '변수 정하기'
 
     public parsingErrors: YaksokError[] = []

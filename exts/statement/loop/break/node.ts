@@ -1,7 +1,12 @@
-import { Scope, Statement, Token, YaksokError } from '@dalbit-yaksok/core'
+import { Scope, Statement, StatementCapability, StatementObject, Token, YaksokError } from '@dalbit-yaksok/core'
 import { BreakSignal } from './signal'
 
-export class Break implements Statement {
+export class Break implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: () => this.execute(),
+        }
+    }
     static friendlyName = '그만'
     public parsingErrors: YaksokError[] = []
 

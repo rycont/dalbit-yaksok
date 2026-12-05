@@ -8,6 +8,7 @@ import {
     NotProperIdentifierNameToDefineError,
     RESERVED_WORDS,
     Statement,
+    StatementObject,
     TOKEN_TYPE,
     Token,
     YaksokError,
@@ -74,7 +75,12 @@ const extension: Extension = {
                                 }),
                             ]
 
-                            const instance: Statement = {
+                            const instance: StatementObject = {
+                                [Statement]: {
+                                    execute() {
+                                        throw parsingErrors[0]
+                                    },
+                                },
                                 scope,
                                 parsingErrors,
                                 tokens: testResult.name,
@@ -122,6 +128,12 @@ const extension: Extension = {
                             line.validTokens,
                             testResult.operator,
                         )
+
+                        if (0 < nameExtraction.parseErrors.length) {
+                            for (const e of nameExtraction.parseErrors) {
+                                node.injectParsingError(e)
+                            }
+                        }
 
                         if (0 < nameExtraction.parseErrors.length) {
                             for (const e of nameExtraction.parseErrors) {
