@@ -135,12 +135,6 @@ const extension: Extension = {
                             }
                         }
 
-                        if (0 < nameExtraction.parseErrors.length) {
-                            for (const e of nameExtraction.parseErrors) {
-                                node.injectParsingError(e)
-                            }
-                        }
-
                         return {
                             instance: node,
                             consumed,

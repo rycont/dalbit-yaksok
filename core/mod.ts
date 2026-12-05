@@ -17,6 +17,7 @@ export * from './value/python.ts'
 export * from './value/tuple.ts'
 
 export * from './node/base.ts'
+export * from './statement/index.ts'
 export * from './extension/extension.ts'
 export * from './prepare/tokenize/token.ts'
 export * from './statement/evaluator.ts'
@@ -39,7 +40,6 @@ export * from './error/unknown-node.ts'
 export * from './error/variable.ts'
 export * from './error/render-error-string.ts'
 
-export * from './statement/index.ts'
 export * from './statement/block.ts'
 
 export * from './node/misc.ts'

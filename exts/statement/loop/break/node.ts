@@ -1,4 +1,11 @@
-import { Scope, Statement, StatementCapability, StatementObject, Token, YaksokError } from '@dalbit-yaksok/core'
+import {
+    Scope,
+    Statement,
+    StatementCapability,
+    StatementObject,
+    Token,
+    YaksokError,
+} from '@dalbit-yaksok/core'
 import { BreakSignal } from './signal'
 
 export class Break implements StatementObject {
