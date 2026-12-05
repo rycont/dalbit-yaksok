@@ -20,7 +20,7 @@ import {
     RangeOperator,
     TOKEN_TYPE,
 } from '../../../../mod'
-import type { EvaluableObject, Operator, Scope, Token } from '../../../../mod'
+import type { Evaluable, Operator, Scope, Token } from '../../../../mod'
 
 import type {
     ComposingTokenParser,
@@ -74,10 +74,10 @@ const parseOperator: ComposingTokenParser['parse'] = function* (
 }
 
 function* parseFormulaTerms(
-    terms: (EvaluableObject | Operator)[],
+    terms: (Evaluable | Operator)[],
     tokens: Token[],
     parse: NestedValueParser,
-): Generator<[(EvaluableObject | Operator)[], Token[]]> {
+): Generator<[(Evaluable | Operator)[], Token[]]> {
     const [token] = tokens
     const classes =
         token?.type === TOKEN_TYPE.OPERATOR

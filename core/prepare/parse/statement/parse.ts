@@ -1,7 +1,7 @@
 import {
     TokenLine,
     IncompleteEvaluable,
-    StatementObject,
+    Statement,
     parseValue,
     Block,
     FactoryResult,
@@ -14,11 +14,11 @@ import {
     MissingStatementBody,
     EmptyEvaluable,
     AmbiguousExpressionError,
-    EvaluableObject,
+    Evaluable,
     NonAtomicOperandError,
 } from '@dalbit-yaksok/core'
 
-export function parseStatement(lines: TokenLine[], scope: Scope): StatementObject[] {
+export function parseStatement(lines: TokenLine[], scope: Scope): Statement[] {
     const parsed =
         scope
             .getRuleListStack()
@@ -100,9 +100,9 @@ function createStatement(
                 .flatMap((current) => current.builderPatterns)
                 .toArray()
 
-            let first: EvaluableObject | undefined
-            let preferred: EvaluableObject | undefined
-            let fallback: EvaluableObject | undefined
+            let first: Evaluable | undefined
+            let preferred: Evaluable | undefined
+            let fallback: Evaluable | undefined
             let multiplePreferred = false
             let multipleFallback = false
 
