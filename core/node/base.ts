@@ -1,14 +1,14 @@
 import {
+    CannotParseError,
+    MissingEvaluable,
+    NotDefinedIdentifierError,
+    ReferenceSlot,
+    RunFrame,
     Scope,
+    SlotKey,
     ValueType,
     YaksokError,
     type Token,
-    RunFrame,
-    SlotKey,
-    NotDefinedIdentifierError,
-    CannotParseError,
-    ReferenceSlot,
-    MissingEvaluable,
 } from '@dalbit-yaksok/core'
 
 export type SubnodeScheme =
@@ -38,28 +38,59 @@ export class Node<SubnodeShape extends SubnodeScheme = SubnodeScheme> {
         throw new Error(`${this.getNodeTypeName()} has no toPrint method`)
     }
 
+    get isNonAtomicOperand(): boolean {
+        return false
+    }
+
     protected getNodeTypeName(): string {
         return (this.constructor as typeof Node).friendlyName || '노드'
     }
 }
 
-export class Evaluable<
-    LeavesType extends SubnodeScheme = SubnodeScheme,
-    T extends ValueType = ValueType,
-> extends Node<LeavesType> {
-    static override friendlyName = '값이 있는 노드'
+export const Evaluable = Symbol('Evaluable')
 
-    get isNonAtomicOperand(): boolean {
-        return false
-    }
+export type EvaluateFn = (
+    node: EvaluableObject,
+    frame?: RunFrame,
+) => Promise<ValueType>
 
-    execute(_runFrame: RunFrame): Promise<T> {
-        throw new Error(`${this.getNodeTypeName()} has no execute method`)
-    }
+export interface EvaluableCapability {
+    getValue: (evaluate: EvaluateFn, runFrame: RunFrame) => Promise<ValueType>
 }
 
-export class IncompleteEvaluable extends Evaluable<Node[]> {
+export interface EvaluableObject extends Node {
+    readonly [Evaluable]: EvaluableCapability
+    execute(runFrame: RunFrame): Promise<ValueType>
+}
+
+export function isEvaluable(value: unknown): value is EvaluableObject {
+    return typeof value === 'object' && value !== null && Evaluable in value
+}
+
+export async function evaluate(
+    node: EvaluableObject,
+    runFrame: RunFrame,
+): Promise<ValueType> {
+    return node[Evaluable].getValue(
+        (child) => evaluate(child, runFrame),
+        runFrame,
+    )
+}
+
+export class IncompleteEvaluable extends Node implements EvaluableObject {
     public override parsingErrors: YaksokError[] = []
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async () => {
+                throw new Error('IncompleteEvaluable cannot be evaluated')
+            },
+        }
+    }
+
+    execute(_runFrame: RunFrame): Promise<ValueType> {
+        throw new Error('IncompleteEvaluable cannot be evaluated')
+    }
 
     constructor(
         public override subnode: Node[],
@@ -83,9 +114,21 @@ export class IncompleteEvaluable extends Evaluable<Node[]> {
     }
 }
 
-export class EmptyEvaluable extends Evaluable {
+export class EmptyEvaluable extends Node implements EvaluableObject {
     public part!: string
     public assist!: string
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async () => {
+                throw new Error('EmptyEvaluable cannot be evaluated')
+            },
+        }
+    }
+
+    execute(_runFrame: RunFrame): Promise<ValueType> {
+        throw new Error('EmptyEvaluable cannot be evaluated')
+    }
 
     constructor(public override scope: Scope) {
         super()
@@ -96,7 +139,7 @@ export class EmptyEvaluable extends Evaluable {
     }
 }
 
-export class Identifier extends Evaluable {
+export class Identifier extends Node implements EvaluableObject {
     static override friendlyName = '식별자'
     public [ReferenceSlot]!: SlotKey | null
 
@@ -110,16 +153,24 @@ export class Identifier extends Evaluable {
         this[ReferenceSlot] = slotKey
     }
 
-    override toPrint(): string {
+    toPrint(): string {
         return this.value
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
-        if (!this[ReferenceSlot]) {
-            throw this.validate()[0]
-        }
+    execute(runFrame: RunFrame): Promise<ValueType> {
+        return evaluate(this, runFrame)
+    }
 
-        return runFrame.get(this[ReferenceSlot])
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => {
+                if (!this[ReferenceSlot]) {
+                    throw this.validate()[0]
+                }
+
+                return runFrame.get(this[ReferenceSlot])
+            },
+        }
     }
 
     override validate(): YaksokError[] {
@@ -162,7 +213,7 @@ export class Operator extends Node implements OperatorNode {
         }
     }
 
-    override toPrint(): string {
+    toPrint(): string {
         return this.value
     }
 
@@ -201,7 +252,7 @@ export class Expression<
         super()
     }
 
-    override toPrint(): string {
+    toPrint(): string {
         return this.value
     }
 
