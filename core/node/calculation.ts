@@ -2,17 +2,14 @@ import {
     BooleanValue,
     BrokenBracketError,
     Evaluable,
-    EvaluableCapability,
-    EvaluableObject,
     Expression,
     FormulaStackUnderflowError,
     InvalidFormulaError,
-    Node,
     NonAtomicOperandError,
-    isEvaluable,
     NotBooleanTypeError,
     Operator,
     RunFrame,
+    Scope,
     Token,
     ValueType,
     YaksokError,
@@ -20,19 +17,11 @@ import {
 import { blue } from '../util/terminal.ts'
 // import { FunctionInvoke } from '@dalbit-yaksok/statement-function'
 
-export class ValueWithParenthesis extends Node implements EvaluableObject {
-    public subnode: EvaluableObject
-
-    get [Evaluable](): EvaluableCapability {
-        return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
-        }
-    }
-
+export class ValueWithParenthesis extends Evaluable<Evaluable> {
     static override friendlyName = '괄호로 묶인 값'
 
     constructor(
-        value: EvaluableObject,
+        value: Evaluable,
         public closingParenthesis: Expression | null,
         public override tokens: Token[],
     ) {
@@ -41,7 +30,7 @@ export class ValueWithParenthesis extends Node implements EvaluableObject {
         this.subnode = value
     }
 
-    async execute(runFrame: RunFrame): Promise<ValueType> {
+    override async execute(runFrame: RunFrame): Promise<ValueType> {
         return await this.subnode.execute(runFrame)
     }
 
@@ -64,19 +53,11 @@ export class ValueWithParenthesis extends Node implements EvaluableObject {
     }
 }
 
-export class NotExpression extends Node implements EvaluableObject {
-    public subnode: EvaluableObject
-
-    get [Evaluable](): EvaluableCapability {
-        return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
-        }
-    }
-
+export class NotExpression extends Evaluable<Evaluable> {
     static override friendlyName = '부정'
 
     constructor(
-        value: EvaluableObject,
+        value: Evaluable,
         public override tokens: Token[],
     ) {
         super()
@@ -84,7 +65,7 @@ export class NotExpression extends Node implements EvaluableObject {
         this.subnode = value
     }
 
-    async execute(runFrame: RunFrame): Promise<BooleanValue> {
+    override async execute(runFrame: RunFrame): Promise<BooleanValue> {
         const value = await this.subnode.execute(runFrame)
 
         if (!(value instanceof BooleanValue)) {
@@ -104,15 +85,7 @@ export class NotExpression extends Node implements EvaluableObject {
     }
 }
 
-export class Formula extends Node implements EvaluableObject {
-    public subnode: (EvaluableObject | Operator)[]
-
-    get [Evaluable](): EvaluableCapability {
-        return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
-        }
-    }
-
+export class Formula extends Evaluable<(Evaluable | Operator)[]> {
     static override friendlyName = '계산식'
 
     public override parsingErrors: YaksokError[] = []
@@ -122,20 +95,20 @@ export class Formula extends Node implements EvaluableObject {
     }
 
     constructor(
-        terms: (EvaluableObject | Operator)[],
+        terms: (Evaluable | Operator)[],
         public override tokens: Token[],
     ) {
         super()
 
         this.subnode = terms
         for (const term of terms) {
-            if (isEvaluable(term) && term.isNonAtomicOperand) {
+            if (term instanceof Evaluable && term.isNonAtomicOperand) {
                 this.parsingErrors.push(new NonAtomicOperandError(term.tokens))
             }
         }
     }
 
-    async execute(runFrame: RunFrame): Promise<ValueType> {
+    override async execute(runFrame: RunFrame): Promise<ValueType> {
         const rpn = this.toRPN()
         const stack: { thunk: () => Promise<ValueType>; tokens: Token[] }[] = []
 
@@ -210,8 +183,8 @@ export class Formula extends Node implements EvaluableObject {
             .concat(this.parsingErrors)
     }
 
-    private toRPN(): (EvaluableObject | Operator)[] {
-        const outputQueue: (EvaluableObject | Operator)[] = []
+    private toRPN(): (Evaluable | Operator)[] {
+        const outputQueue: (Evaluable | Operator)[] = []
         const operatorStack: Operator[] = []
 
         for (const term of this.subnode) {

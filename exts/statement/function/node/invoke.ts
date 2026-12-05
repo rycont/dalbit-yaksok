@@ -1,35 +1,26 @@
 import {
-    EmptyValue,
+    Evaluable,
+    Token,
+    Scope,
+    ValueType,
+    assertValidReturnValue,
     ErrorInFFIExecution,
     ErrorOccurredWhileRunningFFIExecution,
-    Evaluable,
-    EvaluableCapability,
-    EvaluableObject,
-    Node,
-    ReferenceSlot,
+    YaksokError,
+    EmptyValue,
+    SlotKey,
     RunFrame,
     Runnable,
-    Scope,
-    SlotKey,
-    Token,
-    ValueType,
-    YaksokError,
+    isRunnable,
+    ReferenceSlot,
     StandaloneExpression,
     NonAtomicOperandError,
-    assertValidReturnValue,
-    isRunnable,
 } from '@dalbit-yaksok/core'
 import { MissingRequiredArgumentError } from '../error/missing-required'
 import { TooManyArgumentsError } from '../error/too-many-arguments'
 import { getParameterSlot } from '../slot'
 
-export class FunctionInvoke extends Node implements EvaluableObject {
-    get [Evaluable](): EvaluableCapability {
-        return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
-        }
-    }
-
+export class FunctionInvoke extends Evaluable {
     static override friendlyName = '약속 사용하기'
 
     public readonly [StandaloneExpression] = true
@@ -38,7 +29,7 @@ export class FunctionInvoke extends Node implements EvaluableObject {
     constructor(
         public override scope: Scope,
         referenceSlot: SlotKey,
-        public readonly args: Map<SlotKey, EvaluableObject>,
+        public readonly args: Map<SlotKey, Evaluable>,
         public override tokens: Token[],
     ) {
         super()
@@ -56,7 +47,7 @@ export class FunctionInvoke extends Node implements EvaluableObject {
         return this.args.size > 0
     }
 
-    async execute(runFrame: RunFrame): Promise<ValueType> {
+    override async execute(runFrame: RunFrame): Promise<ValueType> {
         const evaluatedArgument = new Map(
             await Promise.all(
                 this.args
@@ -121,26 +112,20 @@ export class FunctionInvoke extends Node implements EvaluableObject {
     }
 }
 
-export class CallValue extends Node implements EvaluableObject {
-    get [Evaluable](): EvaluableCapability {
-        return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
-        }
-    }
-
+export class CallValue extends Evaluable {
     static override friendlyName = '값 호출하기'
 
     public readonly [StandaloneExpression] = true
 
     constructor(
-        private readonly target: EvaluableObject,
-        private readonly args: EvaluableObject[],
+        private readonly target: Evaluable,
+        private readonly args: Evaluable[],
         public override tokens: Token[],
     ) {
         super()
     }
 
-    async execute(runFrame: RunFrame): Promise<ValueType> {
+    override async execute(runFrame: RunFrame): Promise<ValueType> {
         const target = await this.target.execute(runFrame)
         if (!isRunnable(target)) {
             const error = new YaksokError({ tokens: this.target.tokens })
