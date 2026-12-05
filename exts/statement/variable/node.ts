@@ -6,6 +6,7 @@ import {
     Scope,
     Statement,
     StatementCapability,
+    StatementContext,
     StatementObject,
     Token,
     YaksokError,
@@ -15,7 +16,12 @@ import {
 export class SetVariable implements StatementObject {
     get [Statement](): StatementCapability {
         return {
-            execute: async (runFrame) => this.execute(runFrame),
+            execute: async (runFrame, context) => {
+                if (context) {
+                    return this.executeWithContext(context)
+                }
+                return this.execute(runFrame)
+            },
         }
     }
     static friendlyName = '변수 정하기'
@@ -29,6 +35,45 @@ export class SetVariable implements StatementObject {
         public tokens: Token[],
         public operator: string,
     ) {}
+
+    private async executeWithContext(context: StatementContext): Promise<void> {
+        const targetSlot = this.target[ReferenceSlot]
+
+        if (!targetSlot) {
+            throw this.target.validate()[0]
+        }
+
+        const operatorNode =
+            assignerToOperatorMap[
+                this.operator as keyof typeof assignerToOperatorMap
+            ]
+
+        const operand = await context.evaluate(this.evaluator)
+
+        if (!operatorNode) {
+            await context.mutate(targetSlot, () => operand)
+            return
+        }
+
+        const tempOperator = new operatorNode(this.scope, this.tokens)
+
+        await context.mutate(targetSlot, async (prevValue) => {
+            try {
+                return await tempOperator.call(
+                    () => Promise.resolve(prevValue),
+                    () => Promise.resolve(operand),
+                )
+            } catch (error) {
+                if (error instanceof YaksokError) {
+                    if (!error.tokens) {
+                        error.tokens = this.tokens
+                    }
+                }
+
+                throw error
+            }
+        })
+    }
 
     async execute(runFrame: RunFrame) {
         const targetSlot = this.target[ReferenceSlot]
