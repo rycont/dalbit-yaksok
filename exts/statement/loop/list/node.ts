@@ -8,6 +8,8 @@ import {
     SlotKey,
     Statement,
     StatementCapability,
+    StatementCleanup,
+    StatementContext,
     StatementObject,
     StringValue,
     Token,
@@ -21,7 +23,12 @@ import { BreakSignal } from '../break/signal'
 export class ListLoop implements StatementObject {
     get [Statement](): StatementCapability {
         return {
-            execute: async (runFrame) => this.execute(runFrame),
+            execute: async (runFrame, context) => {
+                if (context) {
+                    return this.executeWithContext(runFrame, context)
+                }
+                return this.execute(runFrame)
+            },
         }
     }
     public parsingErrors: YaksokError[] = []
@@ -35,6 +42,46 @@ export class ListLoop implements StatementObject {
         public body: Block,
         public tokens: Token[],
     ) {}
+
+    private async executeWithContext(
+        runFrame: RunFrame,
+        context: StatementContext,
+    ): Promise<StatementCleanup> {
+        const list = await context.evaluate(this.list)
+
+        this.assertRepeatTargetIsList(list)
+
+        const cleanups: StatementCleanup[] = []
+
+        try {
+            for (const value of list.enumerate()) {
+                await onRunChild({
+                    scope: this.scope,
+                    childTokens: this.body.tokens,
+                    skipReport: true,
+                })
+
+                const childFrame = runFrame.createChild(this.body.scope)
+                childFrame.set(this.indicator, value)
+
+                try {
+                    const cleanup = await context.run(this.body, childFrame)
+                    cleanups.push(cleanup)
+                } catch (e) {
+                    if (e instanceof ContinueSignal) continue
+                    throw e
+                }
+            }
+        } catch (e) {
+            if (!(e instanceof BreakSignal)) throw e
+        }
+
+        return async () => {
+            for (let i = cleanups.length - 1; i >= 0; i--) {
+                await cleanups[i]()
+            }
+        }
+    }
 
     async execute(runFrame: RunFrame): Promise<void> {
         const list = await this.list.execute(runFrame)

@@ -4,6 +4,7 @@ import {
     Evaluable,
     EvaluableCapability,
     EvaluableObject,
+    EvaluateFn,
     Expression,
     FormulaStackUnderflowError,
     InvalidFormulaError,
@@ -16,6 +17,7 @@ import {
     Token,
     ValueType,
     YaksokError,
+    evaluate,
 } from '@dalbit-yaksok/core'
 import { blue } from '../util/terminal.ts'
 // import { FunctionInvoke } from '@dalbit-yaksok/statement-function'
@@ -25,7 +27,7 @@ export class ValueWithParenthesis extends Node implements EvaluableObject {
 
     get [Evaluable](): EvaluableCapability {
         return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+            getValue: async (evalFn) => evalFn(this.subnode),
         }
     }
 
@@ -42,7 +44,7 @@ export class ValueWithParenthesis extends Node implements EvaluableObject {
     }
 
     async execute(runFrame: RunFrame): Promise<ValueType> {
-        return await this.subnode.execute(runFrame)
+        return await evaluate(this, runFrame)
     }
 
     override validate(): YaksokError[] {
@@ -69,7 +71,20 @@ export class NotExpression extends Node implements EvaluableObject {
 
     get [Evaluable](): EvaluableCapability {
         return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+            getValue: async (evalFn) => {
+                const value = await evalFn(this.subnode)
+
+                if (!(value instanceof BooleanValue)) {
+                    throw new NotBooleanTypeError({
+                        resource: {
+                            value,
+                        },
+                        tokens: this.tokens,
+                    })
+                }
+
+                return new BooleanValue(!value.value)
+            },
         }
     }
 
@@ -85,18 +100,7 @@ export class NotExpression extends Node implements EvaluableObject {
     }
 
     async execute(runFrame: RunFrame): Promise<BooleanValue> {
-        const value = await this.subnode.execute(runFrame)
-
-        if (!(value instanceof BooleanValue)) {
-            throw new NotBooleanTypeError({
-                resource: {
-                    value,
-                },
-                tokens: this.tokens,
-            })
-        }
-
-        return new BooleanValue(!value.value)
+        return (await evaluate(this, runFrame)) as BooleanValue
     }
 
     override validate(): YaksokError[] {
@@ -109,7 +113,8 @@ export class Formula extends Node implements EvaluableObject {
 
     get [Evaluable](): EvaluableCapability {
         return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+            getValue: async (evalFn, runFrame) =>
+                this.executeWithEvaluate(evalFn, runFrame),
         }
     }
 
@@ -136,6 +141,13 @@ export class Formula extends Node implements EvaluableObject {
     }
 
     async execute(runFrame: RunFrame): Promise<ValueType> {
+        return evaluate(this, runFrame)
+    }
+
+    private async executeWithEvaluate(
+        evalFn: EvaluateFn,
+        runFrame: RunFrame,
+    ): Promise<ValueType> {
         const rpn = this.toRPN()
         const stack: { thunk: () => Promise<ValueType>; tokens: Token[] }[] = []
 
@@ -181,7 +193,7 @@ export class Formula extends Node implements EvaluableObject {
             } else {
                 stack.push({
                     thunk: async () => {
-                        return item.execute(runFrame)
+                        return evalFn(item)
                     },
                     tokens: item.tokens,
                 })

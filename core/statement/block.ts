@@ -3,7 +3,10 @@ import {
     Scope,
     AbortedSessionSignal,
     Statement,
+    StatementCleanup,
+    StatementContext,
     executeStatement,
+    executeReactiveStatement,
     type StatementCapability,
     type StatementObject,
     type Token,
@@ -13,7 +16,12 @@ import {
 export class Block implements StatementObject {
     get [Statement](): StatementCapability {
         return {
-            execute: async (runFrame) => this.execute(runFrame),
+            execute: async (runFrame, context) => {
+                if (context) {
+                    return this.executeWithContext(runFrame, context)
+                }
+                return this.execute(runFrame)
+            },
         }
     }
     static friendlyName = '코드 덩어리'
@@ -34,6 +42,33 @@ export class Block implements StatementObject {
             })
 
             await executeStatement(child, runFrame)
+        }
+    }
+
+    async executeReactive(runFrame: RunFrame): Promise<StatementCleanup> {
+        return executeReactiveStatement(this, runFrame)
+    }
+
+    private async executeWithContext(
+        runFrame: RunFrame,
+        context: StatementContext,
+    ): Promise<StatementCleanup> {
+        const cleanups: StatementCleanup[] = []
+
+        for (const child of this.statements) {
+            await onRunChild({
+                childTokens: child.tokens,
+                scope: this.scope,
+            })
+
+            const cleanup = await context.run(child, runFrame)
+            cleanups.push(cleanup)
+        }
+
+        return async () => {
+            for (let i = cleanups.length - 1; i >= 0; i--) {
+                await cleanups[i]()
+            }
         }
     }
 

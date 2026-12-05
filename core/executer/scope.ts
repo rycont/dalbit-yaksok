@@ -7,6 +7,7 @@ import {
     Slot,
     Brand,
     EmptyValue,
+    PrimitiveValue,
     SlotPattern,
     EvaluableObject,
     Token,
@@ -132,9 +133,149 @@ export class Scope {
     }
 }
 
+export type MutationOp = (prev: ValueType) => ValueType | Promise<ValueType>
+export type SlotListener = () => void | Promise<void>
+
+export interface MutationHandle {
+    readonly id: symbol
+    update(op: MutationOp): Promise<void>
+    remove(): Promise<void>
+}
+
+interface MutationEntry {
+    id: symbol
+    op: MutationOp
+}
+
+function isSameValue(a: ValueType, b: ValueType): boolean {
+    if (a === b) {
+        return true
+    }
+
+    if (
+        a instanceof PrimitiveValue &&
+        b instanceof PrimitiveValue &&
+        a.constructor === b.constructor
+    ) {
+        return a.value === b.value
+    }
+
+    return false
+}
+
+let batchDepth = 0
+const pendingSlots = new Set<ReactiveSlot>()
+
+export async function runInBatch<T>(fn: () => Promise<T> | T): Promise<T> {
+    batchDepth++
+    try {
+        return await fn()
+    } finally {
+        batchDepth--
+        if (batchDepth === 0) {
+            while (pendingSlots.size > 0) {
+                const toFlush = [...pendingSlots]
+                pendingSlots.clear()
+                for (const slot of toFlush) {
+                    await slot.flushNotify()
+                }
+            }
+        }
+    }
+}
+
+class ReactiveSlot {
+    public baseValue: ValueType = new EmptyValue()
+    public cachedValue: ValueType = this.baseValue
+    public lastNotifiedValue: ValueType = this.baseValue
+    public mutations: MutationEntry[] = []
+    public subscribers = new Set<SlotListener>()
+
+    async flushNotify(): Promise<void> {
+        if (isSameValue(this.lastNotifiedValue, this.cachedValue)) {
+            return
+        }
+        this.lastNotifiedValue = this.cachedValue
+        for (const listener of [...this.subscribers]) {
+            await listener()
+        }
+    }
+
+    private async scheduleNotify(): Promise<void> {
+        if (this.subscribers.size === 0) {
+            this.lastNotifiedValue = this.cachedValue
+            return
+        }
+        if (batchDepth > 0) {
+            pendingSlots.add(this)
+            return
+        }
+        await this.flushNotify()
+    }
+
+    async recompute(): Promise<void> {
+        let current = this.baseValue
+
+        for (const entry of this.mutations) {
+            current = await entry.op(current)
+        }
+
+        this.cachedValue = current
+        await this.scheduleNotify()
+    }
+
+    setDirect(value: ValueType): void {
+        this.mutations = []
+        this.baseValue = value
+        this.cachedValue = value
+
+        if (batchDepth > 0) {
+            pendingSlots.add(this)
+            return
+        }
+
+        if (!isSameValue(this.lastNotifiedValue, value)) {
+            this.lastNotifiedValue = value
+            for (const listener of [...this.subscribers]) {
+                void listener()
+            }
+        }
+    }
+
+    async pushMutation(op: MutationOp): Promise<MutationHandle> {
+        const id = Symbol('mutation')
+        const entry: MutationEntry = { id, op }
+        this.mutations.push(entry)
+        await this.recompute()
+
+        return {
+            id,
+            update: async (nextOp: MutationOp) => {
+                const target = this.mutations.find((m) => m.id === id)
+                if (!target) {
+                    return
+                }
+                target.op = nextOp
+                await this.recompute()
+            },
+            remove: async () => {
+                const idx = this.mutations.findIndex((m) => m.id === id)
+                if (idx === -1) {
+                    return
+                }
+                this.mutations.splice(idx, 1)
+                await this.recompute()
+            },
+        }
+    }
+}
+
 export interface RunFrame {
     get(key: SlotKey): ValueType
     set(key: SlotKey, value: ValueType): void
+    pushMutation(key: SlotKey, op: MutationOp): Promise<MutationHandle>
+    subscribe(key: SlotKey, listener: SlotListener): () => void
+    resolveOwnerFrame(key: SlotKey): RunFrame
     createChild(scope: Scope): RunFrame
     readonly scope: Scope
 }
@@ -143,15 +284,26 @@ export function createRunFrame(
     scope: Scope,
     parent: RunFrame | null,
 ): RunFrame {
-    const values = new Map<SlotKey, ValueType>(
-        scope.slots.keys().map((key) => [key, new EmptyValue()]),
+    const slots = new Map<SlotKey, ReactiveSlot>(
+        scope.slots.keys().map((key) => [key, new ReactiveSlot()]),
     )
 
     const instance: RunFrame = {
         scope,
+        resolveOwnerFrame(key) {
+            if (scope.slots.has(key)) {
+                return instance
+            }
+
+            if (parent) {
+                return parent.resolveOwnerFrame(key)
+            }
+
+            throw new Error(`Slot not found for key: ${String(key)}`)
+        },
         get(key) {
             if (scope.slots.has(key)) {
-                return values.get(key)!
+                return slots.get(key)!.cachedValue
             }
 
             if (parent) {
@@ -162,7 +314,7 @@ export function createRunFrame(
         },
         set(key, value) {
             if (scope.slots.has(key)) {
-                values.set(key, value)
+                slots.get(key)!.setDirect(value)
                 return
             }
 
@@ -172,6 +324,32 @@ export function createRunFrame(
             }
 
             throw new Error('얘도 말이 안됨')
+        },
+        pushMutation(key, op) {
+            if (scope.slots.has(key)) {
+                return slots.get(key)!.pushMutation(op)
+            }
+
+            if (parent) {
+                return parent.pushMutation(key, op)
+            }
+
+            throw new Error('Slot not found for pushMutation')
+        },
+        subscribe(key, listener) {
+            if (scope.slots.has(key)) {
+                const slot = slots.get(key)!
+                slot.subscribers.add(listener)
+                return () => {
+                    slot.subscribers.delete(listener)
+                }
+            }
+
+            if (parent) {
+                return parent.subscribe(key, listener)
+            }
+
+            throw new Error('Slot not found for subscribe')
         },
         createChild(childScope: Scope) {
             return createRunFrame(childScope, instance)

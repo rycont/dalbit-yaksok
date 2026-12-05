@@ -4,6 +4,7 @@ import {
     Scope,
     Statement,
     StatementCapability,
+    StatementContext,
     StatementObject,
     Token,
     YaksokError,
@@ -12,7 +13,16 @@ import {
 export class Print implements StatementObject {
     get [Statement](): StatementCapability {
         return {
-            execute: async (runFrame) => this.execute(runFrame),
+            execute: async (runFrame, context) => {
+                if (context) {
+                    const printFunction =
+                        this.scope.session?.stdout ?? console.log
+                    const evaluated = await context.evaluate(this.value)
+                    printFunction(evaluated.toPrint())
+                    return
+                }
+                return this.execute(runFrame)
+            },
         }
     }
     static friendlyName = '보여주기'

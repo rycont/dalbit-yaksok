@@ -49,13 +49,25 @@ export class Node<SubnodeShape extends SubnodeScheme = SubnodeScheme> {
 
 export const Evaluable = Symbol('Evaluable')
 
+export interface EvaluateOptions {
+    subscribe?: boolean
+}
+
+export interface TrackingContext {
+    track(runFrame: RunFrame, slotKey: SlotKey): void
+}
+
 export type EvaluateFn = (
     node: EvaluableObject,
-    frame?: RunFrame,
+    optionsOrFrame?: EvaluateOptions | RunFrame,
 ) => Promise<ValueType>
 
 export interface EvaluableCapability {
-    getValue: (evaluate: EvaluateFn, runFrame: RunFrame) => Promise<ValueType>
+    getValue: (
+        evaluate: EvaluateFn,
+        runFrame: RunFrame,
+        tracker?: TrackingContext,
+    ) => Promise<ValueType>
 }
 
 export interface EvaluableObject extends Node {
@@ -67,14 +79,32 @@ export function isEvaluable(value: unknown): value is EvaluableObject {
     return typeof value === 'object' && value !== null && Evaluable in value
 }
 
+function isEvaluateOptions(
+    value: EvaluateOptions | RunFrame | undefined,
+): value is EvaluateOptions {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        !('get' in value && 'set' in value && 'scope' in value)
+    )
+}
+
 export async function evaluate(
     node: EvaluableObject,
     runFrame: RunFrame,
+    options?: EvaluateOptions,
+    tracker?: TrackingContext,
 ): Promise<ValueType> {
-    return node[Evaluable].getValue(
-        (child) => evaluate(child, runFrame),
-        runFrame,
-    )
+    const activeTracker = options?.subscribe === false ? undefined : tracker
+
+    const boundEvaluate: EvaluateFn = (child, optionsOrFrame) => {
+        if (isEvaluateOptions(optionsOrFrame)) {
+            return evaluate(child, runFrame, optionsOrFrame, activeTracker)
+        }
+        return evaluate(child, optionsOrFrame ?? runFrame, undefined, activeTracker)
+    }
+
+    return node[Evaluable].getValue(boundEvaluate, runFrame, activeTracker)
 }
 
 export class IncompleteEvaluable extends Node implements EvaluableObject {
@@ -163,11 +193,12 @@ export class Identifier extends Node implements EvaluableObject {
 
     get [Evaluable](): EvaluableCapability {
         return {
-            getValue: async (_evaluate, runFrame) => {
+            getValue: async (_evaluate, runFrame, tracker) => {
                 if (!this[ReferenceSlot]) {
                     throw this.validate()[0]
                 }
 
+                tracker?.track(runFrame, this[ReferenceSlot])
                 return runFrame.get(this[ReferenceSlot])
             },
         }
