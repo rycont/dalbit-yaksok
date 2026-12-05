@@ -1,6 +1,6 @@
 import {
     CapabilityType,
-    Evaluable,
+    EvaluableObject,
     Extension,
     FactoryParsers,
     Identifier,
@@ -8,8 +8,9 @@ import {
     NotProperIdentifierNameToDefineError,
     RESERVED_WORDS,
     Statement,
-    Token,
+    StatementObject,
     TOKEN_TYPE,
+    Token,
     YaksokError,
 } from '@dalbit-yaksok/core'
 import { j } from '@dalbit-yaksok/pattern'
@@ -74,7 +75,12 @@ const extension: Extension = {
                                 }),
                             ]
 
-                            const instance: Statement = {
+                            const instance: StatementObject = {
+                                [Statement]: {
+                                    execute() {
+                                        throw parsingErrors[0]
+                                    },
+                                },
                                 scope,
                                 parsingErrors,
                                 tokens: testResult.name,
@@ -165,8 +171,8 @@ function extractName(
       }
     | {
           type: 'index-setter'
-          target: Evaluable
-          index: Evaluable
+          target: EvaluableObject
+          index: EvaluableObject
       }
 ) & {
     parseErrors: YaksokError[]

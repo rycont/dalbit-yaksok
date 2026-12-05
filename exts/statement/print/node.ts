@@ -1,19 +1,26 @@
 import {
-    Evaluable,
-    Token,
-    Scope,
-    YaksokError,
-    Statement,
+    EvaluableObject,
     RunFrame,
+    Scope,
+    Statement,
+    StatementCapability,
+    StatementObject,
+    Token,
+    YaksokError,
 } from '@dalbit-yaksok/core'
 
-export class Print implements Statement {
+export class Print implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '보여주기'
     public parsingErrors: YaksokError[] = []
 
     constructor(
         public scope: Scope,
-        private value: Evaluable,
+        private value: EvaluableObject,
         public tokens: Token[],
     ) {}
 

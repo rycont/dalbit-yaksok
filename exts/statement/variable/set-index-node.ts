@@ -1,22 +1,29 @@
 import {
-    assignerToOperatorMap,
-    Evaluable,
+    EvaluableObject,
     IndexFetch,
-    Statement,
-    Token,
-    YaksokError,
     RunFrame,
     Scope,
+    Statement,
+    StatementCapability,
+    StatementObject,
+    Token,
+    YaksokError,
+    assignerToOperatorMap,
 } from '@dalbit-yaksok/core'
 
-export class SetToIndex implements Statement {
+export class SetToIndex implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '목록에 값 넣기'
     public parsingErrors: YaksokError[] = []
 
     constructor(
         public scope: Scope,
         public readonly target: IndexFetch,
-        private readonly value: Evaluable,
+        private readonly value: EvaluableObject,
         private readonly operator: string,
         public readonly tokens: Token[],
     ) {}

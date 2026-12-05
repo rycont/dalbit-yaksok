@@ -1,25 +1,27 @@
 import {
-    Evaluable,
-    hasReferenceSlot,
+    EvaluableObject,
     RDRule,
     ReferenceSlot,
     RunFrame,
     Scope,
     SlotKey,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     UnparsableStatementError,
     YaksokError,
+    hasReferenceSlot,
 } from '@dalbit-yaksok/core'
 
 export const StandaloneExpression = Symbol('StandaloneExpression')
 
-export type StandaloneExpression = Evaluable & {
+export type StandaloneExpression = EvaluableObject & {
     readonly [StandaloneExpression]: true
 }
 
 export function isStandaloneExpression(
-    expression: Evaluable,
+    expression: EvaluableObject,
 ): expression is StandaloneExpression {
     return (
         StandaloneExpression in expression &&
@@ -27,7 +29,12 @@ export function isStandaloneExpression(
     )
 }
 
-export class Evaluator implements Statement {
+export class Evaluator implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     public parsingErrors: YaksokError[] = []
     public [ReferenceSlot]?: SlotKey
 
@@ -75,6 +82,11 @@ export class Evaluator implements Statement {
 
             return {
                 instance: {
+                    [Statement]: {
+                        async execute() {
+                            throw parsingErrors[0]
+                        },
+                    },
                     scope,
                     tokens: line.validTokens,
                     parsingErrors,

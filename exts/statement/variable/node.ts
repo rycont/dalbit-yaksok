@@ -1,16 +1,23 @@
 import {
-    assignerToOperatorMap,
-    Evaluable,
+    EvaluableObject,
     Identifier,
     ReferenceSlot,
     RunFrame,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     YaksokError,
+    assignerToOperatorMap,
 } from '@dalbit-yaksok/core'
 
-export class SetVariable implements Statement {
+export class SetVariable implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '변수 정하기'
 
     public parsingErrors: YaksokError[] = []
@@ -18,7 +25,7 @@ export class SetVariable implements Statement {
     constructor(
         public scope: Scope,
         public target: Identifier,
-        private evaluator: Evaluable,
+        private evaluator: EvaluableObject,
         public tokens: Token[],
         public operator: string,
     ) {}

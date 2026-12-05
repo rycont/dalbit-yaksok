@@ -5,6 +5,8 @@ import {
     RESERVED_WORDS,
     NotProperIdentifierNameToDefineError,
     Statement,
+    StatementCapability,
+    StatementObject,
 } from '@dalbit-yaksok/core'
 
 import { FunctionPartType, FunctionSignature } from '../type.ts'
@@ -12,7 +14,12 @@ import { RequiredParametersShouldPriorError } from '../error/required-parameter.
 import { FunctionMustHaveSignature } from '../error/no-signature.ts'
 import { FunctionMustHaveOneOrMoreStringPartError } from '../error/no-static.ts'
 
-export class FunctionDeclareHeader implements Statement {
+export class FunctionDeclareHeader implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: () => this.execute(),
+        }
+    }
     public parsingErrors: YaksokError[] = []
 
     constructor(
