@@ -15,6 +15,7 @@ import {
     ValueType,
     YaksokError,
     StandaloneExpression,
+    NonAtomicOperandError,
     assertValidReturnValue,
     isRunnable,
 } from '@dalbit-yaksok/core'
@@ -42,6 +43,17 @@ export class FunctionInvoke extends Node implements EvaluableObject {
     ) {
         super()
         this[ReferenceSlot] = referenceSlot
+        for (const argument of args.values()) {
+            if (argument.isNonAtomicOperand) {
+                this.parsingErrors.push(
+                    new NonAtomicOperandError(argument.tokens),
+                )
+            }
+        }
+    }
+
+    override get isNonAtomicOperand(): boolean {
+        return this.args.size > 0
     }
 
     async execute(runFrame: RunFrame): Promise<ValueType> {

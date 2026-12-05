@@ -38,6 +38,10 @@ export class Node<SubnodeShape extends SubnodeScheme = SubnodeScheme> {
         throw new Error(`${this.getNodeTypeName()} has no toPrint method`)
     }
 
+    get isNonAtomicOperand(): boolean {
+        return false
+    }
+
     protected getNodeTypeName(): string {
         return (this.constructor as typeof Node).friendlyName || '노드'
     }
@@ -96,6 +100,9 @@ export class IncompleteEvaluable extends Node implements EvaluableObject {
     }
 
     override validate() {
+        if (this.parsingErrors.length > 0) {
+            return this.parsingErrors
+        }
         return this.subnode
             .flatMap((s) => s.parsingErrors)
             .concat([

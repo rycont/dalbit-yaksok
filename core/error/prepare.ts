@@ -11,6 +11,22 @@ import {
 
 import { YaksokError } from './common.ts'
 
+export class NonAtomicOperandError extends YaksokError {
+    readonly resolution = 'consider-another'
+
+    constructor(tokens: Token[]) {
+        super({ tokens })
+        this.message = '이 값의 범위를 명확히 하려면 괄호로 묶어 주세요.'
+    }
+}
+
+export class AmbiguousExpressionError extends YaksokError {
+    constructor(scope: Scope, tokens: Token[]) {
+        super({ scope, tokens })
+        this.message = '이 식을 여러 방식으로 읽을 수 있어요. 괄호로 범위를 명확히 해 주세요.'
+    }
+}
+
 export class CannotParseError extends YaksokError {
     constructor(props: { tokens: Token[]; scope: Scope }) {
         super(props)

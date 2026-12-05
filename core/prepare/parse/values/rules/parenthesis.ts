@@ -35,6 +35,7 @@ const parseParenthesis = createParserMachine('open', {
 
 export const callComposer: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_PARENTHESIS,
+    requiresAtomicTarget: true,
     *parse(node, tokens, parse) {
         const result = parseParenthesis(tokens, parse)
         if (!result) {

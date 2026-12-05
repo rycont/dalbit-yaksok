@@ -13,6 +13,9 @@ import {
     IndentLevelMismatchError,
     MissingStatementBody,
     EmptyEvaluable,
+    AmbiguousExpressionError,
+    EvaluableObject,
+    NonAtomicOperandError,
 } from '@dalbit-yaksok/core'
 
 export function parseStatement(lines: TokenLine[], scope: Scope): StatementObject[] {
@@ -97,13 +100,45 @@ function createStatement(
                 .flatMap((current) => current.builderPatterns)
                 .toArray()
 
+            let first: EvaluableObject | undefined
+            let preferred: EvaluableObject | undefined
+            let fallback: EvaluableObject | undefined
+            let multiplePreferred = false
+            let multipleFallback = false
+
             for (const [node, leftTokens] of parseValue(builders, valueTokens)) {
-                if (leftTokens.length === 0) {
-                    return node
+                if (leftTokens.length !== 0) {
+                    continue
+                }
+
+                first ??= node
+                const errors = node.validate()
+                if (errors.length === 0) {
+                    multiplePreferred ||= preferred !== undefined
+                    preferred ??= node
+                } else if (
+                    errors.every((error) => error instanceof NonAtomicOperandError)
+                ) {
+                    multipleFallback ||= fallback !== undefined
+                    fallback ??= node
                 }
             }
 
-            return new IncompleteEvaluable([], valueTokens)
+            // Only reconsider selection when a candidate requests an alternative.
+            if (fallback && (preferred ? multiplePreferred : multipleFallback)) {
+                const invalid = new IncompleteEvaluable([], valueTokens)
+                invalid.parsingErrors.push(
+                    new AmbiguousExpressionError(scope, valueTokens),
+                )
+                return invalid
+            }
+
+            return (
+                preferred ??
+                fallback ??
+                first ??
+                new IncompleteEvaluable([], valueTokens)
+            )
         },
     }
 

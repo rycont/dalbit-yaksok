@@ -12,6 +12,7 @@ import {
     type Token,
     RunFrame,
     createRunFrame,
+    NonAtomicOperandError,
 } from '@dalbit-yaksok/core'
 
 export class CodeFile {
@@ -19,6 +20,7 @@ export class CodeFile {
     readonly tokens: Token[]
     readonly text: string
     readonly prepareErrors: YaksokError[]
+    readonly prepareWarnings: NonAtomicOperandError[]
 
     private _ranFrame: RunFrame | null = null
 
@@ -43,9 +45,14 @@ export class CodeFile {
         this.ast = ast
         this.tokens = tokens
         this.text = text
-        this.prepareErrors = validationErrors
+        this.prepareErrors = validationErrors.filter(
+            (error) => !(error instanceof NonAtomicOperandError),
+        )
+        this.prepareWarnings = validationErrors.filter(
+            (error) => error instanceof NonAtomicOperandError,
+        )
 
-        for (const error of validationErrors) {
+        for (const error of this.prepareErrors) {
             session.stderr(renderErrorString(error), error)
         }
     }

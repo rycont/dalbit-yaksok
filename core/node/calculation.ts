@@ -8,6 +8,8 @@ import {
     FormulaStackUnderflowError,
     InvalidFormulaError,
     Node,
+    NonAtomicOperandError,
+    isEvaluable,
     NotBooleanTypeError,
     Operator,
     RunFrame,
@@ -115,6 +117,10 @@ export class Formula extends Node implements EvaluableObject {
 
     public override parsingErrors: YaksokError[] = []
 
+    override get isNonAtomicOperand(): boolean {
+        return true
+    }
+
     constructor(
         terms: (EvaluableObject | Operator)[],
         public override tokens: Token[],
@@ -122,6 +128,11 @@ export class Formula extends Node implements EvaluableObject {
         super()
 
         this.subnode = terms
+        for (const term of terms) {
+            if (isEvaluable(term) && term.isNonAtomicOperand) {
+                this.parsingErrors.push(new NonAtomicOperandError(term.tokens))
+            }
+        }
     }
 
     async execute(runFrame: RunFrame): Promise<ValueType> {

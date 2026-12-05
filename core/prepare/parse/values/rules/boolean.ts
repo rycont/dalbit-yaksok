@@ -1,16 +1,13 @@
-import { BooleanLiteral, TOKEN_TYPE } from '@dalbit-yaksok/core'
-import type { StartingTokenParser } from '../rule'
+import { BooleanLiteral } from '@dalbit-yaksok/core'
+import type { BuilderPattern } from '@dalbit-yaksok/core'
 
-const trueValues = new Set(['참', '맞음'])
-
-export const booleanStarter: StartingTokenParser = {
-    tokenType: TOKEN_TYPE.IDENTIFIER,
-    value: new Set([...trueValues, '거짓', '아님']),
-    *parse(tokens) {
-        const [token] = tokens
-        yield [
-            new BooleanLiteral(trueValues.has(token.value), [token]),
-            tokens.slice(1),
-        ]
+export const booleanPatterns: readonly BuilderPattern[] = [
+    {
+        pattern: [new Set(['참', '맞음'])],
+        build: (_args, tokens) => new BooleanLiteral(true, tokens),
     },
-}
+    {
+        pattern: [new Set(['거짓', '아님'])],
+        build: (_args, tokens) => new BooleanLiteral(false, tokens),
+    },
+]

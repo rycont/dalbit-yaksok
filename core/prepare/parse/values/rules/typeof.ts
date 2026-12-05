@@ -12,6 +12,7 @@ const parseTypeOf = createParserMachine('of', {
 export const typeOfComposer: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.IDENTIFIER,
     value: new Set(['의']),
+    requiresAtomicTarget: true,
     *parse(node, tokens, parse) {
         const result = parseTypeOf(tokens, parse)
         if (result) {

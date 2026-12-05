@@ -13,7 +13,9 @@ export interface StartingTokenParser {
 export interface ComposingTokenParser {
     tokenType: TOKEN_TYPE
     value?: Set<string>
-    sequential?: boolean
+    requiresAtomicTarget?: boolean
+    // A composer owns the whole chain once it has produced this node type.
+    sequence?: abstract new (...args: never[]) => EvaluableObject
     parse: (
         node: EvaluableObject,
         tokens: Token[],
