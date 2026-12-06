@@ -1,4 +1,8 @@
-import { parseBuildPattern, parseValue } from '@dalbit-yaksok/core'
+import {
+    UserDefinedRDRule,
+    parseBuildPattern,
+    parseValue,
+} from '@dalbit-yaksok/core'
 import type {
     Evaluable,
     FactoryParsers,
@@ -20,8 +24,9 @@ export function createBlockCallRule(
         parse: FactoryParsers,
         scope: Scope,
     ) => Statement,
-): RDRule {
+): RDRule & { [UserDefinedRDRule]: true } {
     return {
+        [UserDefinedRDRule]: true,
         name,
         factory(code, parse, scope) {
             const [head, afterHead] = code.consume()

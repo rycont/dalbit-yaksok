@@ -211,17 +211,24 @@ export const RULES: {
         },
     },
     {
-        type: TOKEN_TYPE.IDENTIFIER,
-        starter: /[a-zA-Z_가-힣ㄱ-ㅎ@]/,
+        type: TOKEN_TYPE.MENTION,
+        starter: ['@'],
         parse: (code, index) => {
-            let i = index
-            if (code[i] === '@' && code[i + 1]?.match(IDENTIFIER_REGEX)) {
-                i += 2
-            } else if (code[i]?.match(IDENTIFIER_STARTER_REGEX)) {
-                i++
-            } else {
+            if (!code[index + 1]?.match(IDENTIFIER_REGEX)) {
                 return null
             }
+            let i = index + 1
+            while (i < code.length && code[i].match(IDENTIFIER_REGEX)) {
+                i++
+            }
+            return { value: code.substring(index, i), newIndex: i }
+        },
+    },
+    {
+        type: TOKEN_TYPE.IDENTIFIER,
+        starter: IDENTIFIER_STARTER_REGEX,
+        parse: (code, index) => {
+            let i = index + 1
             while (i < code.length && code[i].match(IDENTIFIER_REGEX)) {
                 i++
             }

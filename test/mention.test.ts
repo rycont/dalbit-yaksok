@@ -1,5 +1,39 @@
-import { YaksokSession } from '@dalbit-yaksok/core'
+import {
+    createRunFrame,
+    Identifier,
+    Mentionable,
+    NumberValue,
+    ObjectValue,
+    Scope,
+    YaksokSession,
+} from '@dalbit-yaksok/core'
 import { test, expect } from 'vite-plus/test'
+
+test('코드 파일 없이 등록한 Mentionable에서 값을 읽는다', async () => {
+    const output: string[] = []
+    const session = new YaksokSession({ stdout: (line) => output.push(line) })
+    const scope = new Scope({ parent: session.globalScope })
+    const key = scope.addSlot({ type: Symbol('host-value'), name: '값' })
+    scope.addBuilderPattern({
+        pattern: [new Set(['값'])],
+        build: (_args, tokens) => new Identifier(scope, key, '값', tokens),
+    })
+    const frame = createRunFrame(scope, session.globalFrame)
+    frame.set(key, new NumberValue(7))
+    const mention = session.globalScope.addSlot({
+        type: Symbol('host-mention'),
+        name: '@객체',
+    })
+    session.globalFrame.set(
+        mention,
+        Object.assign(new ObjectValue(), {
+            [Mentionable]: { patterns: scope.builderPatterns, frame },
+        }),
+    )
+
+    await session.addModule('main', '@객체 값 보여주기').run()
+    expect(output).toEqual(['7'])
+})
 
 test('Mentioning', async () => {
     let output = ''

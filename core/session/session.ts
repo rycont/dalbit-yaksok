@@ -15,6 +15,7 @@ import {
     createModuleSlot,
     createRunFrame,
     createRuleList,
+    ModuleValue,
 } from '@dalbit-yaksok/core'
 
 import functionStatement from '@dalbit-yaksok/statement-function'
@@ -82,8 +83,9 @@ export class YaksokSession {
         this.globalFrame = createRunFrame(this.globalScope, null)
     }
 
-    public registerExecutedModule(fileName: string, scope: Scope): void {
-        this.globalScope.addSlot(createModuleSlot(fileName, scope))
+    public registerExecutedModule(fileName: string, frame: RunFrame): void {
+        const key = this.globalScope.addSlot(createModuleSlot(fileName))
+        this.globalFrame.set(key, new ModuleValue(frame))
     }
 
     addModule(moduleName: string, code: string): CodeFile {

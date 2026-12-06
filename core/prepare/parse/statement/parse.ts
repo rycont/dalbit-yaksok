@@ -16,7 +16,10 @@ import {
     AmbiguousExpressionError,
     Evaluable,
     NonAtomicOperandError,
+    TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
+import { createMentionStarter } from '../values/rules/mention'
+import { mentionBlockRule } from './mention'
 
 export function parseStatement(lines: TokenLine[], scope: Scope): Statement[] {
     const parsed =
@@ -25,6 +28,9 @@ export function parseStatement(lines: TokenLine[], scope: Scope): Statement[] {
             .flatMap((ruleList) => ruleList.statement)
             .map((rdRule) => createStatement(rdRule, lines, scope))
             .find((p) => p !== null) ||
+        (lines[0]?.validTokens[0]?.type === TOKEN_TYPE.MENTION
+            ? createStatement(mentionBlockRule, lines, scope)
+            : null) ||
         createStatement(Evaluator.expressionFallback, lines, scope)!
 
     const newScope = parsed.scope || scope
@@ -106,7 +112,9 @@ function createStatement(
             let multiplePreferred = false
             let multipleFallback = false
 
-            for (const [node, leftTokens] of parseValue(builders, valueTokens)) {
+            for (const [node, leftTokens] of parseValue(builders, valueTokens, [
+                createMentionStarter(scope),
+            ])) {
                 if (leftTokens.length !== 0) {
                     continue
                 }

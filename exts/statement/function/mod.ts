@@ -17,15 +17,18 @@ import { FunctionDeclareHeader } from './node/header.ts'
 import { FunctionInvoke } from './node/invoke.ts'
 import { FunctionPartType } from './type.ts'
 import type { ParameterElement } from './type.ts'
-import { DeclareFFI, DeclareFunction } from './node/declare.ts'
+import { DeclareEvent, DeclareFFI, DeclareFunction } from './node/declare.ts'
+import { SubscribeEvent } from './node/event.ts'
 import { ReturnStatement } from './node/return.ts'
 import {
+    createCallbackFunctionSlot,
     createFunctionSlot,
     createParameterSlot,
     PARAMETER_GROUP_SLOT_TYPE,
     type ParameterGroupSlot,
 } from './slot.ts'
 import { createBlockParameterRule } from './calling-rule/block.ts'
+import { createBlockCallRule } from './calling-rule/block-call.ts'
 
 export * from './error/no-static.ts'
 export * from './error/missing-required.ts'
@@ -74,8 +77,6 @@ const 번역Pattern = j
     ])
     .compile()
 
-// 구독 규칙을 BuilderPattern으로 옮길 때까지 이벤트 선언 파싱을 비활성화한다.
-/*
 const 이벤트Pattern = j
     .type<Token[]>()
     .list([
@@ -99,7 +100,6 @@ const 이벤트Pattern = j
         j.type<Token>().space().select('signature'),
     ])
     .compile()
-*/
 
 const functionGrammer: RDRule = {
     name: '약속(함수) 만들기',
@@ -109,6 +109,7 @@ const functionGrammer: RDRule = {
 
         const testResult =
             번역Pattern.func(번역Pattern.id, line.validTokens) ||
+            이벤트Pattern.func(이벤트Pattern.id, line.validTokens) ||
             약속Pattern.func(약속Pattern.id, line.validTokens)
 
         if (!testResult) {
@@ -212,6 +213,47 @@ const functionGrammer: RDRule = {
         }
 
         const slotKey = scope.addSlot(runnableSlot)
+        if (testResult.type === '이벤트') {
+            const callbackKey = parameterScope.addSlot(
+                createCallbackFunctionSlot(),
+            )
+            const instance = new DeclareEvent(
+                scope,
+                testResult.id,
+                slotKey,
+                callbackKey,
+                line.validTokens,
+            )
+            instance.parsingErrors = header.validate()
+            if (
+                pattern.length > 0 &&
+                pattern.every((part) => part !== undefined)
+            ) {
+                scope.addRuleList({
+                    statement: [
+                        createBlockCallRule(
+                            header.signature.functionName,
+                            pattern,
+                            (args, head, body, parse, callerScope) => {
+                                const callback = parse.statement(
+                                    body,
+                                    new Scope({ parent: callerScope }),
+                                )
+                                return new SubscribeEvent(
+                                    callerScope,
+                                    slotKey,
+                                    callbackKey,
+                                    callback,
+                                    args,
+                                    head.validTokens.concat(callback.tokens),
+                                )
+                            },
+                        ),
+                    ],
+                })
+            }
+            return { instance, consumed: headerConsumed }
+        }
         const parameters = Array.from(parameterSlots.values())
 
         const [names, groupKey] = pattern

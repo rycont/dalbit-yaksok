@@ -48,6 +48,7 @@ const composers: ComposingTokenParser[] = [
 export function* parseValue(
     builders: readonly BuilderPattern[],
     tokens: Token[],
+    extraStarters: readonly StartingTokenParser[] = [],
     stackedTries = new Map<SlotKey, Token>(),
     sequence?: ComposingTokenParser['sequence'],
 ): ValueParseResult {
@@ -68,7 +69,12 @@ export function* parseValue(
                 const newTries = new Map(stackedTries)
                 newTries.set(slotKey, parsingTokens[0])
 
-                yield* parseValue(builders, parsingTokens, newTries)
+                yield* parseValue(
+                    builders,
+                    parsingTokens,
+                    extraStarters,
+                    newTries,
+                )
             },
         )
 
@@ -83,7 +89,7 @@ export function* parseValue(
         }
     }
 
-    for (const starter of starters) {
+    for (const starter of [...starters, ...extraStarters]) {
         if (starter.tokenType !== firstToken.type) {
             continue
         }
@@ -93,7 +99,7 @@ export function* parseValue(
         }
 
         const startingCandidates = starter.parse(tokens, (parsingTokens) =>
-            parseValue(builders, parsingTokens, stackedTries),
+            parseValue(builders, parsingTokens, extraStarters, stackedTries),
         )
 
         for (const candidate of startingCandidates) {
@@ -139,6 +145,7 @@ export function* parseValue(
                     parseValue(
                         builders,
                         parsingTokens,
+                        extraStarters,
                         stackedTries,
                         composer.sequence,
                     ),

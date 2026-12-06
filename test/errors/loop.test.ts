@@ -78,7 +78,7 @@ test('Range start is less than end', async () => {
             errors.push(error)
         },
     })
-    const codeFile = session.addModule('main', `10 ~ 5`)
+    const codeFile = session.addModule('main', `결과 = 10 ~ 5`)
     await codeFile.run()
     expect.assert.instanceOf(errors[0], RangeStartMustBeLessThanEndError)
 })
@@ -90,7 +90,7 @@ test('Range start must be number', async () => {
             errors.push(error)
         },
     })
-    const codeFile = session.addModule('main', `"Hello" ~ 5`)
+    const codeFile = session.addModule('main', `결과 = "Hello" ~ 5`)
     await codeFile.run()
     expect.assert.instanceOf(errors[0], RangeStartMustBeNumberError)
 })
@@ -102,7 +102,7 @@ test('Range end must be number', async () => {
             errors.push(error)
         },
     })
-    const codeFile = session.addModule('main', `5 ~ "Hello"`)
+    const codeFile = session.addModule('main', `결과 = 5 ~ "Hello"`)
     await codeFile.run()
     expect.assert.instanceOf(errors[0], RangeEndMustBeNumberError)
 })
@@ -114,7 +114,7 @@ test('Range start must be an integer', async () => {
             errors.push(error)
         },
     })
-    const codeFile = session.addModule('main', `1.5 ~ 5`)
+    const codeFile = session.addModule('main', `결과 = 1.5 ~ 5`)
     await codeFile.run()
     expect.assert.instanceOf(errors[0], RangeStartMustBeIntegerError)
 
@@ -124,7 +124,7 @@ test('Range start must be an integer', async () => {
             errors2.push(error)
         },
     })
-    const codeFile2 = session2.addModule('main', `1.5 ~ 3.2`)
+    const codeFile2 = session2.addModule('main', `결과 = 1.5 ~ 3.2`)
     await codeFile2.run()
     expect.assert.instanceOf(errors2[0], RangeStartMustBeIntegerError)
 })
@@ -136,7 +136,7 @@ test('Range end must be an integer', async () => {
             errors.push(error)
         },
     })
-    const codeFile = session.addModule('main', `1 ~ 5.5`)
+    const codeFile = session.addModule('main', `결과 = 1 ~ 5.5`)
     await codeFile.run()
     expect.assert.instanceOf(errors[0], RangeEndMustBeIntegerError)
 })
