@@ -44,12 +44,15 @@ test('다른 호출 패턴이 실패해도 정상 호출은 실행한다', async
 
 test('복구 인자는 다음 고정어 앞까지만 소비한다', () => {
     const session = new YaksokSession({ stderr() {} })
-    const file = session.addModule('main', `
+    const file = session.addModule(
+        'main',
+        `
 약속, (대상) 에게 인사하기
     대상 보여주기
 
 알 수 없는 사람 에게 인사하기
-`)
+`,
+    )
 
     expect(file.prepareErrors).toHaveLength(1)
     const [error] = file.prepareErrors

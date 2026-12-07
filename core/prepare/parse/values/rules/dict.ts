@@ -31,7 +31,10 @@ const parseDict = createParserMachine('open', {
                     ? [
                           new BrokenBracketError({
                               tokens: consumed,
-                              resource: { message: '사전에는 닫는 중괄호(`}`)가 필요해요.' },
+                              resource: {
+                                  message:
+                                      '사전에는 닫는 중괄호(`}`)가 필요해요.',
+                              },
                           }),
                       ]
                     : undefined,

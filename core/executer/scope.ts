@@ -55,7 +55,6 @@ export class Scope {
             this.parent = config.parent
             this.session = config.parent.session
             this.codeFile = config.parent.codeFile
-
         }
     }
 

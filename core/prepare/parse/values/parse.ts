@@ -20,11 +20,7 @@ import { emptyStarter } from './rules/empty'
 import { indexComposer } from './rules/index'
 import { listStarter } from './rules/list'
 import { numberStarter } from './rules/number'
-import {
-    keywordOperators,
-    operators,
-    prefixNotStarter,
-} from './rules/operator'
+import { keywordOperators, operators, prefixNotStarter } from './rules/operator'
 import { callComposer, parenthesisStarter } from './rules/parenthesis'
 import { stringStarters } from './rules/string'
 import { typeCastComposer } from './rules/typecast'
@@ -104,7 +100,10 @@ export function* parseValue(
 
     // Try one incomplete span at a time, preserving as much of the prefix as possible.
     for (let index = tokens.length - 1; index >= 0; index--) {
-        const recovery = { token: tokens[index], errors: new Set<YaksokError>() }
+        const recovery = {
+            token: tokens[index],
+            errors: new Set<YaksokError>(),
+        }
         for (const [node, rest] of parseCandidates(
             builders,
             tokens,
@@ -246,19 +245,16 @@ function* parseCandidates(
                 continue
             }
 
-            const candidates = composer.parse(
-                parsed,
-                tokens,
-                (parsingTokens) =>
-                    parseCandidates(
-                        builders,
-                        parsingTokens,
-                        extraStarters,
-                        onMismatch,
-                        recovery,
-                        stackedTries,
-                        composer.sequence,
-                    ),
+            const candidates = composer.parse(parsed, tokens, (parsingTokens) =>
+                parseCandidates(
+                    builders,
+                    parsingTokens,
+                    extraStarters,
+                    onMismatch,
+                    recovery,
+                    stackedTries,
+                    composer.sequence,
+                ),
             )
 
             for (const candidate of candidates) {

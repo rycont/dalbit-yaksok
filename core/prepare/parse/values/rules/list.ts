@@ -1,4 +1,9 @@
-import { BrokenBracketError, ListLiteral, t, TOKEN_TYPE } from '@dalbit-yaksok/core'
+import {
+    BrokenBracketError,
+    ListLiteral,
+    t,
+    TOKEN_TYPE,
+} from '@dalbit-yaksok/core'
 import { createParserMachine, p } from '../machine'
 import type { StartingTokenParser } from '../rule'
 
@@ -20,7 +25,10 @@ const parseList = createParserMachine('open', {
                     ? [
                           new BrokenBracketError({
                               tokens: consumed,
-                              resource: { message: '목록에는 닫는 대괄호(`]`)가 필요해요.' },
+                              resource: {
+                                  message:
+                                      '목록에는 닫는 대괄호(`]`)가 필요해요.',
+                              },
                           }),
                       ]
                     : undefined,

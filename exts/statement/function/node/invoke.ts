@@ -177,9 +177,10 @@ export class CallValue extends Evaluable {
     }
 
     override validate(): YaksokError[] {
-        const errors = this.target
-            .validate()
-            .concat(this.args.flatMap((arg) => arg.validate()), this.parsingErrors)
+        const errors = this.target.validate().concat(
+            this.args.flatMap((arg) => arg.validate()),
+            this.parsingErrors,
+        )
 
         if (!hasConstantReference(this.target)) {
             return errors
@@ -210,7 +211,9 @@ export class CallValue extends Evaluable {
                 new MissingRequiredArgumentError({
                     tokens: this.tokens,
                     scope: this.target.scope,
-                    resource: { names: missing.map((parameter) => parameter.name) },
+                    resource: {
+                        names: missing.map((parameter) => parameter.name),
+                    },
                 }),
             )
         }

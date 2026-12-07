@@ -152,9 +152,9 @@ const functionGrammer: RDRule = {
             lastPart.params.length > 1
         const interleaved =
             lastPart?.type !== FunctionPartType.parameter ||
-            headerParts.slice(0, -1).some(
-                (part) => part.type === FunctionPartType.parameter,
-            )
+            headerParts
+                .slice(0, -1)
+                .some((part) => part.type === FunctionPartType.parameter)
         const parameterSlots = new Map<ParameterElement, SlotKey>()
         const pattern = headerParts.map((part) => {
             if (part.type === FunctionPartType.static) {
@@ -231,24 +231,24 @@ const functionGrammer: RDRule = {
                 pattern.every((part) => part !== undefined)
             ) {
                 scope.statementRules = scope.statementRules.concat(
-                        createBlockCallRule(
-                            header.signature.functionName,
-                            pattern,
-                            (args, head, body, parse, callerScope) => {
-                                const callback = parse.statement(
-                                    body,
-                                    new Scope({ parent: callerScope }),
-                                )
-                                return new SubscribeEvent(
-                                    callerScope,
-                                    slotKey,
-                                    callbackKey,
-                                    callback,
-                                    args,
-                                    head.validTokens.concat(callback.tokens),
-                                )
-                            },
-                        ),
+                    createBlockCallRule(
+                        header.signature.functionName,
+                        pattern,
+                        (args, head, body, parse, callerScope) => {
+                            const callback = parse.statement(
+                                body,
+                                new Scope({ parent: callerScope }),
+                            )
+                            return new SubscribeEvent(
+                                callerScope,
+                                slotKey,
+                                callbackKey,
+                                callback,
+                                args,
+                                head.validTokens.concat(callback.tokens),
+                            )
+                        },
+                    ),
                 )
             }
             return { instance, consumed: headerConsumed }
@@ -284,8 +284,7 @@ const functionGrammer: RDRule = {
                         new Identifier(
                             scope,
                             slotKey,
-                            tokens[0]?.value ??
-                                header.signature.functionName,
+                            tokens[0]?.value ?? header.signature.functionName,
                             tokens,
                         ),
                         {
@@ -317,12 +316,12 @@ const functionGrammer: RDRule = {
             lastPart.params.length > 0
         ) {
             scope.statementRules = scope.statementRules.concat(
-                    createBlockParameterRule(
-                        header.signature.functionName,
-                        head,
-                        parameterSlots,
-                        slotKey,
-                    ),
+                createBlockParameterRule(
+                    header.signature.functionName,
+                    head,
+                    parameterSlots,
+                    slotKey,
+                ),
             )
         }
 

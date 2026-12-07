@@ -17,7 +17,10 @@ export class DictLiteral extends Evaluable<Evaluable[]> {
 
     private readonly keys: (string | number)[]
 
-    constructor(entries: readonly DictEntry[], public override tokens: Token[] = []) {
+    constructor(
+        entries: readonly DictEntry[],
+        public override tokens: Token[] = [],
+    ) {
         super()
         this.keys = entries.map(({ key }) => key)
         this.subnode = entries.map(({ value }) => value)

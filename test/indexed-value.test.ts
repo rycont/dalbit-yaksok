@@ -17,10 +17,15 @@ test('인덱싱은 바로 앞 값에 붙고 괄호는 대상을 바꾼다', asyn
         stdout: (line) => output.push(line),
         stderr: (_message, error) => errors.push(error),
     })
-    await session.addModule('main', `
+    await session
+        .addModule(
+            'main',
+            `
 목록 = [10, 20]
 1 + 목록[0] 보여주기
-`).run()
+`,
+        )
+        .run()
     expect(output).toEqual(['11'])
 
     await session.addModule('grouped', '(1 + 2)[0] 보여주기').run()

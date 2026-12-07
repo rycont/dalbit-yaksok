@@ -16,15 +16,16 @@ const parseIndex = createParserMachine('open', {
         {
             parse: 'evaluable',
             record: 'index',
-            terminate: [
-                { pattern: t.CLOSING_BRACKET(']'), target: 'close' },
-            ],
+            terminate: [{ pattern: t.CLOSING_BRACKET(']'), target: 'close' }],
             terminateFallback: ({ consumed, rest }) =>
                 rest.length === 0
                     ? [
                           new BrokenBracketError({
                               tokens: consumed,
-                              resource: { message: '인덱스에는 닫는 대괄호(`]`)가 필요해요.' },
+                              resource: {
+                                  message:
+                                      '인덱스에는 닫는 대괄호(`]`)가 필요해요.',
+                              },
                           }),
                       ]
                     : undefined,

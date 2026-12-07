@@ -25,7 +25,9 @@ const parseParenthesis = createParserMachine('open', {
                     ? [
                           new BrokenBracketError({
                               tokens: consumed,
-                              resource: { message: '닫는 소괄호(`)`)가 필요해요.' },
+                              resource: {
+                                  message: '닫는 소괄호(`)`)가 필요해요.',
+                              },
                           }),
                       ]
                     : undefined,

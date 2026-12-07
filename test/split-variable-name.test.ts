@@ -4,13 +4,18 @@ import { test, expect } from 'vite-plus/test'
 test('같은 파일에서 변수 이름에 붙은 조사를 호출 패턴으로 읽는다', async () => {
     const output: string[] = []
     const session = new YaksokSession({ stdout: (line) => output.push(line) })
-    await session.addModule('main', `
+    await session
+        .addModule(
+            'main',
+            `
 약속, (대상)에게 인사하기
     대상 보여주기
 
 철수 = "철수"
 철수에게 인사하기
-`).run()
+`,
+        )
+        .run()
     expect(output).toEqual(['철수'])
 })
 

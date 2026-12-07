@@ -11,22 +11,32 @@ import { test, expect } from 'vite-plus/test'
 test('형변환 결과를 괄호 없이 함수 인자로 넘긴다', async () => {
     const output: string[] = []
     const session = new YaksokSession({ stdout: (line) => output.push(line) })
-    await session.addModule('main', `
+    await session
+        .addModule(
+            'main',
+            `
 약속, (값) 보여
     값 보여주기
 
 "42" 을 숫자로 바꾸기 보여
-`).run()
+`,
+        )
+        .run()
     expect(output).toEqual(['42'])
 })
 
 test('형변환이 붙는 범위는 괄호로 바꿀 수 있다', async () => {
     const output: string[] = []
     const session = new YaksokSession({ stdout: (line) => output.push(line) })
-    await session.addModule('main', `
+    await session
+        .addModule(
+            'main',
+            `
 1 + "2" 을 숫자로 바꾸기 보여주기
 (1 + "2") 을 숫자로 바꾸기 보여주기
-`).run()
+`,
+        )
+        .run()
     expect(output).toEqual(['3', '12'])
 })
 

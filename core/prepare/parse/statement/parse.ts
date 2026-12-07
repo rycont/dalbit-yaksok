@@ -125,7 +125,9 @@ function createStatement(
                     multiplePreferred ||= preferred !== undefined
                     preferred ??= node
                 } else if (
-                    errors.every((error) => error instanceof NonAtomicOperandError)
+                    errors.every(
+                        (error) => error instanceof NonAtomicOperandError,
+                    )
                 ) {
                     multipleFallback ||= fallback !== undefined
                     fallback ??= node
@@ -133,7 +135,10 @@ function createStatement(
             }
 
             // Only reconsider selection when a candidate requests an alternative.
-            if (fallback && (preferred ? multiplePreferred : multipleFallback)) {
+            if (
+                fallback &&
+                (preferred ? multiplePreferred : multipleFallback)
+            ) {
                 const invalid = new IncompleteEvaluable([], valueTokens)
                 invalid.parsingErrors.push(
                     new AmbiguousExpressionError(scope, valueTokens),

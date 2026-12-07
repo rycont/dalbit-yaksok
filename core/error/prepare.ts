@@ -23,7 +23,8 @@ export class NonAtomicOperandError extends YaksokError {
 export class AmbiguousExpressionError extends YaksokError {
     constructor(scope: Scope, tokens: Token[]) {
         super({ scope, tokens })
-        this.message = '이 식을 여러 방식으로 읽을 수 있어요. 괄호로 범위를 명확히 해 주세요.'
+        this.message =
+            '이 식을 여러 방식으로 읽을 수 있어요. 괄호로 범위를 명확히 해 주세요.'
     }
 }
 

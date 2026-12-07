@@ -21,15 +21,20 @@ async function run(code: string) {
 
 test('함수 호출과 비교식의 경계가 모호하면 괄호가 필요하다', () => {
     const session = new YaksokSession({ stderr() {} })
-    const codeFile = session.addModule('main', `
+    const codeFile = session.addModule(
+        'main',
+        `
 약속, (목록) 개수
     3 반환하기
 
 배열 = [1, 2, 3]
 만약 1 <= 배열 개수 이면
     "실행" 보여주기
-`)
-    expect(codeFile.prepareErrors[0] instanceof AmbiguousExpressionError).toBe(true)
+`,
+    )
+    expect(codeFile.prepareErrors[0] instanceof AmbiguousExpressionError).toBe(
+        true,
+    )
 })
 
 // ─── Should NOT throw ─────────────────────────────────────────────────────────
@@ -91,14 +96,14 @@ test('괄호로 호출에 넘길 수식의 범위를 정한다', async () => {
 
 `
     const session = new YaksokSession({ stderr() {} })
-    const file = session.addModule(
-        'main',
-        declaration + '1 + 2 두배 보여주기',
-    )
+    const file = session.addModule('main', declaration + '1 + 2 두배 보여주기')
     expect(file.prepareErrors[0]).toBeInstanceOf(AmbiguousExpressionError)
 
-    const { printed } = await run(declaration + `(1 + 2) 두배 보여주기
-1 + (2 두배) 보여주기`)
+    const { printed } = await run(
+        declaration +
+            `(1 + 2) 두배 보여주기
+1 + (2 두배) 보여주기`,
+    )
     expect(printed).toBe('6\n5\n')
 })
 
@@ -116,12 +121,15 @@ test('실행 가능한 해석이 하나면 괄호 경고만 남기고 실행한�
 
 test('인자가 여러 개인 호출도 수식과 경계가 겹치면 모호하다', () => {
     const session = new YaksokSession({ stderr() {} })
-    const file = session.addModule('main', `
+    const file = session.addModule(
+        'main',
+        `
 약속, (값) 을 (곳) 에 넣기
     값 * 100 + 곳 반환하기
 
 1 + 2 을 3 에 넣기 + 0 보여주기
-`)
+`,
+    )
     expect(file.prepareErrors[0]).toBeInstanceOf(AmbiguousExpressionError)
 })
 

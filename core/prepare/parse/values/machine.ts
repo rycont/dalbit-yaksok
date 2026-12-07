@@ -86,12 +86,14 @@ function runParserMachine(
     states: States,
     tokens: Token[],
     parse: NestedValueParser,
-): {
-    records: Records
-    consumed: Token[]
-    rest: Token[]
-    errors: YaksokError[]
-} | undefined {
+):
+    | {
+          records: Records
+          consumed: Token[]
+          rest: Token[]
+          errors: YaksokError[]
+      }
+    | undefined {
     let [state] = initialTransition(machine, tokens)
 
     while (state.status !== 'done') {

@@ -9,14 +9,16 @@ import {
     TokenLine,
     FactoryParsers,
     SlotKey,
-    Scope,
     Evaluable,
     EmptyLiteral,
     SlotPattern,
     UnexpectedArgumentError,
 } from '@dalbit-yaksok/core'
 import { ParameterElement } from '../type.ts'
-import { createParserMachine, p } from '../../../../core/prepare/parse/values/machine'
+import {
+    createParserMachine,
+    p,
+} from '../../../../core/prepare/parse/values/machine'
 
 import { MissingRequiredArgumentError } from '../error/missing-required.ts'
 import { FunctionInvoke } from '../node/invoke.ts'
@@ -28,51 +30,57 @@ export function createBlockParameterRule(
     parameterSlots: Map<ParameterElement, SlotKey>,
     slotKey: SlotKey,
 ): RDRule {
-    return createBlockCallRule(name, headPattern, (_args, line, body, parse, scope) => {
-        const { parameters, parsingErrors } = parseBlockParameterTokens(
-            body,
-            parse,
-            parameterSlots,
-        )
-        const tokens = line.validTokens.concat(
-            body.flatMap((row) => row.validTokens),
-        )
-        const nodeInstance = new FunctionInvoke(
-            scope,
-            slotKey,
-            parameters,
-            tokens,
-        )
-        const missing: string[] = []
-        for (const [parameter, key] of parameterSlots) {
-            if (!parameters.has(key)) {
-                if (parameter.optional) {
-                    parameters.set(key, new EmptyLiteral())
-                } else {
-                    missing.push(parameter.name)
+    return createBlockCallRule(
+        name,
+        headPattern,
+        (_args, line, body, parse, scope) => {
+            const { parameters, parsingErrors } = parseBlockParameterTokens(
+                body,
+                parse,
+                parameterSlots,
+            )
+            const tokens = line.validTokens.concat(
+                body.flatMap((row) => row.validTokens),
+            )
+            const nodeInstance = new FunctionInvoke(
+                scope,
+                slotKey,
+                parameters,
+                tokens,
+            )
+            const missing: string[] = []
+            for (const [parameter, key] of parameterSlots) {
+                if (!parameters.has(key)) {
+                    if (parameter.optional) {
+                        parameters.set(key, new EmptyLiteral())
+                    } else {
+                        missing.push(parameter.name)
+                    }
                 }
             }
-        }
-        if (missing.length > 0) {
-            nodeInstance.parsingErrors.push(
-                new MissingRequiredArgumentError({
-                    tokens: line.validTokens,
-                    resource: { names: missing },
-                    scope,
-                }),
-            )
-        }
-        for (const error of parsingErrors) {
-            error.scope = scope
-            nodeInstance.parsingErrors.push(error)
-        }
+            if (missing.length > 0) {
+                nodeInstance.parsingErrors.push(
+                    new MissingRequiredArgumentError({
+                        tokens: line.validTokens,
+                        resource: { names: missing },
+                        scope,
+                    }),
+                )
+            }
+            for (const error of parsingErrors) {
+                error.scope = scope
+                nodeInstance.parsingErrors.push(error)
+            }
 
-        return new Evaluator(scope, nodeInstance, tokens)
-    })
+            return new Evaluator(scope, nodeInstance, tokens)
+        },
+    )
 }
 
 const parseParameterBlock = createParserMachine('name', {
-    name: p.match([{ pattern: t.IDENTIFIER(), target: 'colon', record: 'entries' }]),
+    name: p.match([
+        { pattern: t.IDENTIFIER(), target: 'colon', record: 'entries' },
+    ]),
     colon: p.match([{ pattern: t.COLON(), target: 'value' }]),
     value: p.match([
         {
@@ -128,7 +136,9 @@ function parseBlockParameterTokens(
     }
 
     const nameToSlotKey = new Map(
-        parameterSlots.entries().map(([parameter, key]) => [parameter.name, key]),
+        parameterSlots
+            .entries()
+            .map(([parameter, key]) => [parameter.name, key]),
     )
     const unknown: Token[] = []
     const entries = result.records.entries ?? []

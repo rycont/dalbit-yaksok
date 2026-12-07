@@ -18,7 +18,8 @@ export function createMentionStarter(scope: Scope): StartingTokenParser {
             const [mention, ...body] = tokens
             const { session } = scope
             const [key] = session.globalScope.findSlot(mention.value)
-            const value = key === null ? undefined : session.globalFrame.get(key)
+            const value =
+                key === null ? undefined : session.globalFrame.get(key)
             if (!isMentionable(value)) {
                 const name = mention.value.slice(1)
                 const node = new IncompleteEvaluable([], tokens)
