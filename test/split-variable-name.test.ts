@@ -1,6 +1,24 @@
 import { YaksokSession } from '@dalbit-yaksok/core'
 import { test, expect } from 'vite-plus/test'
 
+test('같은 파일에서 변수 이름에 붙은 조사를 호출 패턴으로 읽는다', async () => {
+    const output: string[] = []
+    const session = new YaksokSession({ stdout: (line) => output.push(line) })
+    await session
+        .addModule(
+            'main',
+            `
+약속, (대상)에게 인사하기
+    대상 보여주기
+
+철수 = "철수"
+철수에게 인사하기
+`,
+        )
+        .run()
+    expect(output).toEqual(['철수'])
+})
+
 test('splits variable suffix for functions provided via base context', async () => {
     let output = ''
 
@@ -143,7 +161,7 @@ test('splits variable name when followed by parameter in parentheses with spaces
     expect(output).toBe('영희에게 최고야라고 말하기\n')
 })
 
-test('splits variable name when followed by a list literal (Sequence)', async () => {
+test('splits variable name when followed by a list literal', async () => {
     let output = ''
     const session = new YaksokSession({
         stdout(message) {

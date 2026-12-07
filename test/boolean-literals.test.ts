@@ -115,3 +115,36 @@ test('Negation operator', async () => {
         (frame.get(frame.scope.findSlot('결과4')[0]!) as BooleanValue).value,
     ).toBe(false)
 })
+
+test('부정 연산자의 결합과 우선순위', async () => {
+    const output: string[] = []
+    const session = new YaksokSession({ stdout: (line) => output.push(line) })
+    await session
+        .addModule(
+            'main',
+            `
+약속, (값) 뒤집기
+    값 반환하기
+
+!(1 == 2) 보여주기
+참 아니다 뒤집기 보여주기
+(1 + 1 == 2 아니다) 보여주기
+(참 이거나 참 아니다) 보여주기
+(거짓 이거나 참 이고 거짓 아니다) 보여주기
+(1 < 2 이고 1 == 2 아니다) 보여주기
+(참 아니다 아니다) 보여주기
+(거짓 이고 참 아니다 아니다) 보여주기
+`,
+        )
+        .run()
+    expect(output).toEqual([
+        '참',
+        '거짓',
+        '거짓',
+        '참',
+        '참',
+        '참',
+        '참',
+        '거짓',
+    ])
+})

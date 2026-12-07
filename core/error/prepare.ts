@@ -11,6 +11,23 @@ import {
 
 import { YaksokError } from './common.ts'
 
+export class NonAtomicOperandError extends YaksokError {
+    readonly resolution = 'consider-another'
+
+    constructor(tokens: Token[]) {
+        super({ tokens })
+        this.message = '이 값의 범위를 명확히 하려면 괄호로 묶어 주세요.'
+    }
+}
+
+export class AmbiguousExpressionError extends YaksokError {
+    constructor(scope: Scope, tokens: Token[]) {
+        super({ scope, tokens })
+        this.message =
+            '이 식을 여러 방식으로 읽을 수 있어요. 괄호로 범위를 명확히 해 주세요.'
+    }
+}
+
 export class CannotParseError extends YaksokError {
     constructor(props: { tokens: Token[]; scope: Scope }) {
         super(props)
@@ -18,6 +35,23 @@ export class CannotParseError extends YaksokError {
         this.message = `${
             '"' + bold(props.tokens.map((t) => t.value).join('')) + '"'
         }는 실행할 수 있는 코드가 아니에요.`
+    }
+}
+
+export class ExpectedPatternTokenError extends YaksokError {
+    constructor(
+        prefix: Token[],
+        expected: string[],
+        actual: Token | undefined,
+        position: Position,
+    ) {
+        super({ position, tokens: actual ? [actual] : [] })
+        const words = expected.map((word) => `'${word}'`)
+        const alternatives =
+            words.length > 1
+                ? `${words.slice(0, -1).join(', ')} 또는 ${words.at(-1)}`
+                : words[0]
+        this.message = `'${prefix.map((token) => token.value).join(' ')}' 다음에는 ${alternatives}가 와야 해요.`
     }
 }
 
@@ -77,6 +111,7 @@ export class BrokenBracketError extends YaksokError<{
     constructor(props: {
         scope?: Scope
         node?: Node
+        tokens?: Token[]
         resource: { message: string }
     }) {
         super(props || {})
@@ -102,16 +137,6 @@ export class UnexpectedEndOfCodeError extends YaksokError {
         } else {
             this.message = `코드가 완성되지 않고 끝났어요.`
         }
-    }
-}
-
-export class AmbiguousFormulaBoundary extends YaksokError {
-    constructor(props: { tokens: Token[]; scope?: Scope; node?: Node }) {
-        super(props)
-    }
-
-    override get message(): string {
-        return `약속과 계산의 경계가 명확하지 않아요. 약속과 계산의 결과에 괄호를 씌워서 명확히 해주세요.`
     }
 }
 

@@ -1,11 +1,8 @@
 import {
-    BrokenBracketError,
     Evaluable,
-    Expression,
     IndexedValue,
     ListIndexMustBeGreaterOrEqualThan0Error,
     ListValue,
-    Node,
     NotProperIndexKeyType,
     NumberValue,
     StringIndexOutOfRangeError,
@@ -19,29 +16,12 @@ import {
     YaksokError,
     RunFrame,
 } from '@dalbit-yaksok/core'
-import { blue } from '../util/terminal.ts'
-
-export class Sequence extends Node {
-    static override friendlyName = '나열된 값'
-
-    constructor(
-        public items: Evaluable[],
-        public override tokens: Token[],
-    ) {
-        super()
-    }
-
-    validate(): YaksokError[] {
-        return this.parsingErrors
-    }
-}
 
 export class ListLiteral extends Evaluable<Evaluable[]> {
     static override friendlyName = '목록'
 
     constructor(
         items: Evaluable[],
-        public closingBracket: Expression | null,
         public override tokens: Token[],
     ) {
         super()
@@ -58,23 +38,9 @@ export class ListLiteral extends Evaluable<Evaluable[]> {
     }
 
     override validate(): YaksokError[] {
-        const errors = this.subnode
+        return this.subnode
             .flatMap((item) => item.validate())
-            .filter((error): error is YaksokError => !!error)
-
-        const bracketErrors = this.closingBracket
-            ? []
-            : [
-                  new BrokenBracketError({
-                      resource: {
-                          message: `목록에는 닫는 괄호가 필요해요. 쉼표로 값을 나열하고 나서, ${blue(']')}로 목록을 닫아주세요.`,
-                      },
-                      node: this,
-                      scope: this.scope,
-                  }),
-              ]
-
-        return errors.concat(bracketErrors)
+            .concat(this.parsingErrors)
     }
 }
 
@@ -99,11 +65,9 @@ export class TupleLiteral extends Evaluable<Evaluable[]> {
     }
 
     override validate(): YaksokError[] {
-        const errors = this.subnode
+        return this.subnode
             .flatMap((item) => item.validate())
             .concat(this.parsingErrors)
-
-        return errors
     }
 }
 
@@ -248,11 +212,10 @@ export class IndexFetch extends Evaluable {
     }
 
     override validate(): YaksokError[] {
-        const errors = [
+        return [
             ...(this.list.validate() || []),
             ...(this.index.validate() || []),
+            ...this.parsingErrors,
         ]
-
-        return errors
     }
 }

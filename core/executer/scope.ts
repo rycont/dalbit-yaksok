@@ -2,26 +2,33 @@ import {
     ValueType,
     YaksokSession,
     CodeFile,
-    RuleList,
-    concatRuleList,
+    RDRule,
     Slot,
     Brand,
     EmptyValue,
+    SlotPattern,
+    Evaluable,
+    Token,
 } from '@dalbit-yaksok/core'
 
 export type SlotKey = Brand<symbol, 'SlotKey'>
+export interface BuilderPattern {
+    pattern: SlotPattern
+    build(args: Map<SlotKey, Evaluable>, tokens: Token[]): Evaluable | null
+}
 
 export class Scope {
     parent: Scope | null
 
     public slots = new Map<SlotKey, Slot>()
+    public builderPatterns: readonly BuilderPattern[] = []
 
     public readonly id: string = crypto.randomUUID()
 
     public readonly session: YaksokSession
     public readonly codeFile?: CodeFile
 
-    public ruleList: RuleList
+    public statementRules: readonly RDRule[] = []
 
     constructor(
         config:
@@ -34,27 +41,20 @@ export class Scope {
               },
     ) {
         if ('session' in config) {
-            this.parent = config.session.baseFrame?.scope || null
+            this.parent =
+                config.session.baseFrame?.scope ??
+                config.session.globalScope ??
+                null
             this.codeFile = config.codeFile
             this.session = config.session
 
-            const extendedRules = {
-                rd: config.session.extensions.flatMap(
-                    (e) => e.capabilties.Grammer || [],
-                ),
-                sr: [],
-            }
-
-            this.ruleList = extendedRules
+            this.statementRules = config.session.extensions.flatMap(
+                (extension) => extension.capabilties.Grammer ?? [],
+            )
         } else {
             this.parent = config.parent
             this.session = config.parent.session
             this.codeFile = config.parent.codeFile
-
-            this.ruleList = {
-                rd: [],
-                sr: [],
-            }
         }
     }
 
@@ -63,14 +63,6 @@ export class Scope {
         this.slots.set(key, slot)
 
         return key
-    }
-
-    public *getSlotNames(): Generator<string | symbol> {
-        yield* this.slots.keys()
-
-        if (this.parent) {
-            yield* this.parent.getSlotNames()
-        }
     }
 
     findSlot(name: string): [SlotKey | null, Scope] {
@@ -89,20 +81,8 @@ export class Scope {
         return [null, this]
     }
 
-    public *getRuleListStack(): Generator<RuleList> {
-        if (this.ruleList) {
-            yield this.ruleList
-        }
-
-        if (this.parent) {
-            yield* this.parent.getRuleListStack()
-        } else {
-            return
-        }
-    }
-
-    public addRuleList(ruleList: RuleList) {
-        this.ruleList = concatRuleList([this.ruleList, ruleList])
+    public addBuilderPattern(builderPattern: BuilderPattern) {
+        this.builderPatterns = this.builderPatterns.concat(builderPattern)
     }
 
     public *enumerateParent(): Generator<Scope> {

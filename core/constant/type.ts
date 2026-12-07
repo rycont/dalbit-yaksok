@@ -1,5 +1,4 @@
 import type {
-    SRRule,
     Token,
     Statement,
     LineFetcher,
@@ -33,13 +32,10 @@ export interface RDRule {
     factory: RDFactory
 }
 
+export const UserDefinedRDRule = Symbol('UserDefinedRDRule')
+
 export interface FactoryResult {
     instance: Statement
     consumed: LineFetcher
     scope?: Scope
-}
-
-export interface RuleList {
-    sr: SRRule[]
-    rd: RDRule[]
 }

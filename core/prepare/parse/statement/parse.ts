@@ -1,6 +1,5 @@
 import {
     TokenLine,
-    Evaluable,
     IncompleteEvaluable,
     Statement,
     parseValue,
@@ -14,16 +13,25 @@ import {
     IndentLevelMismatchError,
     MissingStatementBody,
     EmptyEvaluable,
+    AmbiguousExpressionError,
+    Evaluable,
+    NonAtomicOperandError,
+    TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
+import { createMentionStarter } from '../values/rules/mention'
+import { mentionBlockRule } from './mention'
 
 export function parseStatement(lines: TokenLine[], scope: Scope): Statement[] {
     const parsed =
         scope
-            .getRuleListStack()
-            .flatMap((ruleList) => ruleList.rd)
+            .enumerateParent()
+            .flatMap((current) => current.statementRules)
             .map((rdRule) => createStatement(rdRule, lines, scope))
             .find((p) => p !== null) ||
-        createStatement(Evaluator.SRFallback, lines, scope)!
+        (lines[0]?.validTokens[0]?.type === TOKEN_TYPE.MENTION
+            ? createStatement(mentionBlockRule, lines, scope)
+            : null) ||
+        createStatement(Evaluator.expressionFallback, lines, scope)!
 
     const newScope = parsed.scope || scope
 
@@ -93,13 +101,57 @@ function createStatement(
                 return new EmptyEvaluable(scope)
             }
 
-            const parsed = parseValue(valueTokens, scope)
+            const builders = scope
+                .enumerateParent()
+                .flatMap((current) => current.builderPatterns)
+                .toArray()
 
-            if (parsed.length === 1 && parsed[0] instanceof Evaluable) {
-                return parsed[0]
+            let first: Evaluable | undefined
+            let preferred: Evaluable | undefined
+            let fallback: Evaluable | undefined
+            let multiplePreferred = false
+            let multipleFallback = false
+
+            for (const [node, leftTokens] of parseValue(builders, valueTokens, [
+                createMentionStarter(scope),
+            ])) {
+                if (leftTokens.length !== 0) {
+                    continue
+                }
+
+                first ??= node
+                const errors = node.validate()
+                if (errors.length === 0) {
+                    multiplePreferred ||= preferred !== undefined
+                    preferred ??= node
+                } else if (
+                    errors.every(
+                        (error) => error instanceof NonAtomicOperandError,
+                    )
+                ) {
+                    multipleFallback ||= fallback !== undefined
+                    fallback ??= node
+                }
             }
 
-            return new IncompleteEvaluable(parsed, valueTokens)
+            // Only reconsider selection when a candidate requests an alternative.
+            if (
+                fallback &&
+                (preferred ? multiplePreferred : multipleFallback)
+            ) {
+                const invalid = new IncompleteEvaluable([], valueTokens)
+                invalid.parsingErrors.push(
+                    new AmbiguousExpressionError(scope, valueTokens),
+                )
+                return invalid
+            }
+
+            return (
+                preferred ??
+                fallback ??
+                first ??
+                new IncompleteEvaluable([], valueTokens)
+            )
         },
     }
 

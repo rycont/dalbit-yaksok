@@ -184,3 +184,13 @@ test('재귀 함수 - 인자 2개 (거듭제곱)', async () => {
     const result = await run(code)
     expect(result).toBe('8\n81')
 })
+
+test('연속 인자를 각각 괄호로 감싼 함수 호출', async () => {
+    const result = await run(`
+약속, (밑) (지수) 거듭제곱
+    밑 반환하기
+
+(2) (3) 거듭제곱 보여주기
+`)
+    expect(result).toBe('2')
+})

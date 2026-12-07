@@ -3,23 +3,13 @@ import {
     ValueType,
     YaksokError,
     type Token,
-    EmptyValue,
     RunFrame,
     SlotKey,
-    isRunnable,
-    Runnable,
     NotDefinedIdentifierError,
     CannotParseError,
-    RDRule,
-    AmbiguousFormulaBoundary,
     ReferenceSlot,
     MissingEvaluable,
 } from '@dalbit-yaksok/core'
-
-export enum NodeCapability {
-    LOOP_CONTROL = 'LOOP_CONTROL',
-    RETURN = 'RETURN',
-}
 
 export type SubnodeScheme =
     | Record<string, Node>
@@ -37,7 +27,6 @@ export class Node<SubnodeShape extends SubnodeScheme = SubnodeScheme> {
     public scope!: Scope
 
     static friendlyName = '노드'
-    static accepts: NodeCapability[] = []
 
     constructor() {}
 
@@ -60,22 +49,29 @@ export class Evaluable<
 > extends Node<LeavesType> {
     static override friendlyName = '값이 있는 노드'
 
+    get isNonAtomicOperand(): boolean {
+        return false
+    }
+
     execute(_runFrame: RunFrame): Promise<T> {
         throw new Error(`${this.getNodeTypeName()} has no execute method`)
     }
 }
 
 export class IncompleteEvaluable extends Evaluable<Node[]> {
-    public parsingErrors: YaksokError[] = []
+    public override parsingErrors: YaksokError[] = []
 
     constructor(
-        public subnode: Node[],
-        public tokens: Token[] = subnode.flatMap((n) => n.tokens),
+        public override subnode: Node[],
+        public override tokens: Token[] = subnode.flatMap((n) => n.tokens),
     ) {
         super()
     }
 
     override validate() {
+        if (this.parsingErrors.length > 0) {
+            return this.parsingErrors
+        }
         return this.subnode
             .flatMap((s) => s.parsingErrors)
             .concat([
@@ -91,7 +87,7 @@ export class EmptyEvaluable extends Evaluable {
     public part!: string
     public assist!: string
 
-    constructor(public scope: Scope) {
+    constructor(public override scope: Scope) {
         super()
     }
 
@@ -105,7 +101,7 @@ export class Identifier extends Evaluable {
     public [ReferenceSlot]!: SlotKey | null
 
     constructor(
-        public scope: Scope,
+        public override scope: Scope,
         slotKey: SlotKey | null,
         public override value: string,
         public override tokens: Token[],
@@ -123,16 +119,7 @@ export class Identifier extends Evaluable {
             throw this.validate()[0]
         }
 
-        const value = runFrame.get(this[ReferenceSlot])
-
-        if (!isRunnable(value)) {
-            return value
-        }
-
-        const functionResult =
-            (await value[Runnable].run(new Map())) || new EmptyValue()
-
-        return functionResult
+        return runFrame.get(this[ReferenceSlot])
     }
 
     override validate(): YaksokError[] {
@@ -155,11 +142,24 @@ export class Identifier extends Evaluable {
 export class Operator extends Node implements OperatorNode {
     static override friendlyName = '연산자'
 
+    // 피연산자 개수다. 이항 연산자는 2, `아니다` 같은 단항 연산자는 1이다.
+    // Formula는 이 개수만큼 스택에서 피연산자를 꺼낸다.
+    public arity: 1 | 2 = 2
+
+    // 수식이 항 나열을 다시 조립할 때 쓰는 우선순위와 결합 방향. 값이 클수록 먼저 묶인다.
+    // 각 연산자가 자기 값을 정하고 Formula는 숫자만 비교한다.
+    public precedence = -1
+    public rightAssociative = false
+
     constructor(
         public override value: string,
         public override tokens: Token[],
+        scope?: Scope,
     ) {
         super()
+        if (scope) {
+            this.scope = scope
+        }
     }
 
     override toPrint(): string {
@@ -174,17 +174,8 @@ export class Operator extends Node implements OperatorNode {
     }
 
     override validate(): YaksokError[] {
-        return this.ambiguousTokens?.length
-            ? [
-                  new AmbiguousFormulaBoundary({
-                      scope: this.scope,
-                      tokens: this.ambiguousTokens,
-                  }),
-              ]
-            : []
+        return []
     }
-
-    public ambiguousTokens?: Token[] | undefined
 }
 
 export interface OperatorNode {
@@ -220,15 +211,5 @@ export class Expression<
 
     public injectParsingError(parsingError: YaksokError) {
         this.parsingErrors.push(parsingError)
-    }
-}
-
-export class StatementCaller extends Evaluable {
-    constructor(
-        public scope: Scope,
-        public toStatement: RDRule['factory'],
-        public tokens: Token[],
-    ) {
-        super()
     }
 }

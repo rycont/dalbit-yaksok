@@ -109,9 +109,7 @@ const WRONG_CASES_FOR_COMPARISON = [
 
 for (const { a, b, operator } of WRONG_CASES_FOR_CALCULATION) {
     test(`Invalid type for calculation operator ${operator}`, async () => {
-        const code = `
-            ${a} ${operator} ${b}
-        `.trim()
+        const code = `결과 = ${a} ${operator} ${b}`
 
         const errors: unknown[] = []
         const session = new YaksokSession({
@@ -127,9 +125,7 @@ for (const { a, b, operator } of WRONG_CASES_FOR_CALCULATION) {
 
 for (const { a, b, operator } of WRONG_CASES_FOR_COMPARISON) {
     test(`Invalid type for comparison operator ${operator}`, async () => {
-        const code = `
-            ${a} ${operator} ${b}
-        `.trim()
+        const code = `결과 = ${a} ${operator} ${b}`
 
         const errors: unknown[] = []
         const session = new YaksokSession({

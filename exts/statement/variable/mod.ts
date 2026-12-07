@@ -1,4 +1,5 @@
 import {
+    CapabilityType,
     Evaluable,
     Extension,
     FactoryParsers,
@@ -96,17 +97,19 @@ const extension: Extension = {
                         )
 
                         if (!slotKey) {
-                            const newSlot = createVariableSlot(
-                                nameExtraction.name,
-                            )
-
-                            slotKey = scope.addSlot(newSlot)
+                            const { name } = nameExtraction
+                            const key = scope.addSlot(createVariableSlot(name))
+                            scope.addBuilderPattern({
+                                pattern: [new Set([name])],
+                                build: (_args, tokens) =>
+                                    new Identifier(scope, key, name, tokens),
+                            })
+                            slotKey = key
+                            foundScope = scope
                         }
 
-                        const declaredScope = foundScope ?? scope
-
                         const target = new Identifier(
-                            declaredScope,
+                            foundScope,
                             slotKey,
                             nameExtraction.name,
                             testResult.name,

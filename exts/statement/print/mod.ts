@@ -1,4 +1,9 @@
-import { Extension, Token, TOKEN_TYPE } from '@dalbit-yaksok/core'
+import {
+    CapabilityType,
+    Extension,
+    Token,
+    TOKEN_TYPE,
+} from '@dalbit-yaksok/core'
 import { j } from '@dalbit-yaksok/pattern'
 import { Print } from './node'
 

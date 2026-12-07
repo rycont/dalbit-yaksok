@@ -3,7 +3,6 @@ import type { ValueType, RDRule, RunFrame } from '@dalbit-yaksok/core'
 export enum CapabilityType {
     FFI = 'FFI',
     Statement = 'Grammer',
-    Value = 'Value',
     File = 'File',
 }
 

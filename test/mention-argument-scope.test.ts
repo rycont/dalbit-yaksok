@@ -52,10 +52,10 @@ describe('인자는 호출한 쪽 스코프에서 평가된다', () => {
 
     test('수식도 호출한 쪽에서 평가된다', async () => {
         const { codeFile, printed } = await run(
-            `값 = 9\n@장치 이동하기\n    가로: 값 + 1\n    세로: 2`,
+            `값 = 9\n@장치 이동하기\n    가로: 값 + 1\n    세로: 2\n값 보여주기`,
         )
         await codeFile.run()
-        expect(printed).toStrictEqual(['10,2'])
+        expect(printed).toStrictEqual(['10,2', '9'])
     })
 
     test('없는 변수는 여전히 오류다', async () => {
