@@ -177,6 +177,6 @@ export class CallValue extends Evaluable {
     override validate(): YaksokError[] {
         return this.target
             .validate()
-            .concat(this.args.flatMap((arg) => arg.validate()))
+            .concat(this.args.flatMap((arg) => arg.validate()), this.parsingErrors)
     }
 }

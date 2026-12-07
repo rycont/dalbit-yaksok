@@ -1,6 +1,5 @@
 import {
     BooleanValue,
-    BrokenBracketError,
     Evaluable,
     Expression,
     FormulaStackUnderflowError,
@@ -14,7 +13,6 @@ import {
     ValueType,
     YaksokError,
 } from '@dalbit-yaksok/core'
-import { blue } from '../util/terminal.ts'
 // import { FunctionInvoke } from '@dalbit-yaksok/statement-function'
 
 export class ValueWithParenthesis extends Evaluable<Evaluable> {
@@ -35,21 +33,7 @@ export class ValueWithParenthesis extends Evaluable<Evaluable> {
     }
 
     override validate(): YaksokError[] {
-        const errors = this.subnode.validate()
-
-        const bracketErrors = this.closingParenthesis
-            ? []
-            : [
-                  new BrokenBracketError({
-                      resource: {
-                          message: `괄호로 묶은 값에는 닫는 괄호가 필요해요. ${blue(')')}로 괄호를 닫아주세요.`,
-                      },
-                      node: this,
-                      scope: this.scope,
-                  }),
-              ]
-
-        return errors.concat(bracketErrors)
+        return this.subnode.validate().concat(this.parsingErrors)
     }
 }
 

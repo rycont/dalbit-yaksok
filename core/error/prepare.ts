@@ -37,6 +37,23 @@ export class CannotParseError extends YaksokError {
     }
 }
 
+export class ExpectedPatternTokenError extends YaksokError {
+    constructor(
+        prefix: Token[],
+        expected: string[],
+        actual: Token | undefined,
+        position: Position,
+    ) {
+        super({ position, tokens: actual ? [actual] : [] })
+        const words = expected.map((word) => `'${word}'`)
+        const alternatives =
+            words.length > 1
+                ? `${words.slice(0, -1).join(', ')} 또는 ${words.at(-1)}`
+                : words[0]
+        this.message = `'${prefix.map((token) => token.value).join(' ')}' 다음에는 ${alternatives}가 와야 해요.`
+    }
+}
+
 export class IndentIsNotMultipleOf4Error extends YaksokError {
     constructor(props: {
         tokens: Token[]
@@ -93,6 +110,7 @@ export class BrokenBracketError extends YaksokError<{
     constructor(props: {
         scope?: Scope
         node?: Node
+        tokens?: Token[]
         resource: { message: string }
     }) {
         super(props || {})

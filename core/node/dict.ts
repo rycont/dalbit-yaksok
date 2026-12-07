@@ -1,78 +1,45 @@
 import {
-    BrokenBracketError,
     Evaluable,
-    Expression,
     IndexedValue,
     Token,
     ValueType,
     YaksokError,
     RunFrame,
 } from '@dalbit-yaksok/core'
-import { blue } from '../util/terminal.ts'
 
-export class KeyValuePair extends Expression<Evaluable> {
-    static override friendlyName = '키-값 쌍'
-
-    constructor(
-        public key: string | number,
-        entry: Evaluable,
-        public override tokens: Token[] = [],
-    ) {
-        super(String(key), tokens)
-        this.subnode = entry
-    }
+export interface DictEntry {
+    key: string | number
+    value: Evaluable
 }
 
-export class KeyValuePairSequence extends Expression<KeyValuePair[]> {
-    static override friendlyName = '키-값 쌍 목록'
-
-    constructor(
-        pairs: KeyValuePair[],
-        public override tokens: Token[] = [],
-    ) {
-        super('키-값 쌍 목록', tokens)
-        this.subnode = pairs
-    }
-}
-
-export class DictLiteral extends Evaluable<KeyValuePair[]> {
+export class DictLiteral extends Evaluable<Evaluable[]> {
     static override friendlyName = '사전'
 
+    private readonly keys: (string | number)[]
+
     constructor(
-        pairs: KeyValuePair[],
-        public closingBrace: Expression | null,
+        entries: readonly DictEntry[],
         public override tokens: Token[] = [],
     ) {
         super()
-        this.subnode = pairs
+        this.keys = entries.map(({ key }) => key)
+        this.subnode = entries.map(({ value }) => value)
     }
 
     override validate(): YaksokError[] {
-        const errors = this.subnode.flatMap((pair) => pair.subnode.validate())
-
-        const bracketErrors = this.closingBrace
-            ? []
-            : [
-                  new BrokenBracketError({
-                      resource: {
-                          message: `사전에는 닫는 괄호가 필요해요. ${blue('}')}로 사전을 닫아주세요.`,
-                      },
-                      node: this,
-                      scope: this.scope,
-                  }),
-              ]
-
-        return errors.concat(bracketErrors)
+        return this.subnode
+            .flatMap((value) => value.validate())
+            .concat(this.parsingErrors)
     }
 
     override async execute(runFrame: RunFrame): Promise<ValueType> {
         const evaluatedEntries = new Map(
             await Promise.all(
                 this.subnode.map(
-                    async (pair) =>
+                    async (value, index) =>
                         [
-                            pair.key,
-                            await pair.subnode.execute(runFrame),
+                            this.keys[index],
+                            await value.execute(runFrame),
                         ] as const,
                 ),
             ),

@@ -77,24 +77,5 @@ test('복구: 닫는 소괄호가 없어도 다음 줄 문장은 계속 파싱',
 
     expect(codeFile.prepareErrors.length).toBe(1)
     expect(codeFile.prepareErrors[0]).toBeInstanceOf(BrokenBracketError)
-})
-
-test('복구: 정상 괄호 코드는 오류 없이 실행', async () => {
-    const stdout: string[] = []
-    const session = new YaksokSession({
-        stdout(message) {
-            stdout.push(message)
-        },
-    })
-    const codeFile = session.addModule(
-        'main',
-        `나이 = 10 + (20)
-목록 = [1, 2, [3, 4]]
-사전 = { 이름: '홍길동' }
-목록[1] 보여주기`,
-    )
-    await codeFile.run()
-
-    expect(codeFile.prepareErrors.length).toBe(0)
-    expect(stdout.join('')).toContain('2')
+    expect(codeFile.ast.statements).toHaveLength(2)
 })

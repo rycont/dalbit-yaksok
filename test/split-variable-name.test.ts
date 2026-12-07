@@ -156,7 +156,7 @@ test('splits variable name when followed by parameter in parentheses with spaces
     expect(output).toBe('영희에게 최고야라고 말하기\n')
 })
 
-test('splits variable name when followed by a list literal (Sequence)', async () => {
+test('splits variable name when followed by a list literal', async () => {
     let output = ''
     const session = new YaksokSession({
         stdout(message) {

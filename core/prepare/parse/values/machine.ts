@@ -1,4 +1,4 @@
-import type { Evaluable, Token } from '@dalbit-yaksok/core'
+import type { Evaluable, Token, YaksokError } from '@dalbit-yaksok/core'
 import type { ChainShapeBase, Matcher } from '@dalbit-yaksok/pattern'
 import { initialTransition, setup, transition } from 'xstate'
 import type { NestedValueParser } from './rule'
@@ -15,6 +15,11 @@ type Rule =
           parse: 'evaluable'
           record?: true | string
           terminate: readonly TokenEdge[]
+          terminateFallback?: (input: {
+              value?: Evaluable
+              consumed: Token[]
+              rest: Token[]
+          }) => YaksokError[] | undefined
       }
 type States = Record<string, readonly Rule[] | null>
 
@@ -73,31 +78,43 @@ export function createParserMachine(initial: string, states: States) {
     })
 
     return (tokens: Token[], parse: NestedValueParser) =>
-        runParserMachine(machine, tokens, parse)
+        runParserMachine(machine, states, tokens, parse)
 }
 
 function runParserMachine(
     machine: ReturnType<typeof parser.createMachine>,
+    states: States,
     tokens: Token[],
     parse: NestedValueParser,
-): { records: Records; consumed: Token[]; rest: Token[] } | undefined {
+): {
+    records: Records
+    consumed: Token[]
+    rest: Token[]
+    errors: YaksokError[]
+} | undefined {
     let [state] = initialTransition(machine, tokens)
 
     while (state.status !== 'done') {
         const { rest } = state.context
         const token = rest[0]
-        if (!token) {
-            return
+        let next = state
+        if (token) {
+            const readToken: ReadEvent = {
+                type: 'READ',
+                token,
+                rest: rest.slice(1),
+            }
+            const [candidate] = transition(machine, state, readToken)
+            next = candidate
         }
-
-        const readToken: ReadEvent = {
-            type: 'READ',
-            token,
-            rest: rest.slice(1),
-        }
-        let [next] = transition(machine, state, readToken)
+        let fallbackValue: Evaluable | undefined
+        let fallbackRest = rest
         if (next.context.rest === rest) {
             for (const [value, leftTokens] of parse(rest)) {
+                if (leftTokens.length < fallbackRest.length) {
+                    fallbackValue = value
+                    fallbackRest = leftTokens
+                }
                 const delimiter = leftTokens[0]
                 if (!delimiter) {
                     continue
@@ -116,6 +133,34 @@ function runParserMachine(
             }
         }
         if (next.context.rest === rest) {
+            const rules =
+                typeof state.value === 'string' ? states[state.value] : null
+            for (const rule of rules ?? []) {
+                if (!('parse' in rule) || !rule.terminateFallback) {
+                    continue
+                }
+                const consumed = tokens.slice(
+                    0,
+                    tokens.length - fallbackRest.length,
+                )
+                const errors = rule.terminateFallback({
+                    value: fallbackValue,
+                    consumed,
+                    rest: fallbackRest,
+                })
+                if (!errors) {
+                    continue
+                }
+                const key = rule.record === true ? undefined : rule.record
+                const records =
+                    key !== undefined && fallbackValue
+                        ? appendRecord(state.context.records, key, {
+                              type: 'evaluable',
+                              evaluable: fallbackValue,
+                          })
+                        : state.context.records
+                return { records, consumed, rest: fallbackRest, errors }
+            }
             return
         }
         state = next
@@ -126,6 +171,7 @@ function runParserMachine(
         records,
         consumed: tokens.slice(0, tokens.length - rest.length),
         rest,
+        errors: [],
     }
 }
 
