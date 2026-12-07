@@ -2,8 +2,7 @@ import {
     ValueType,
     YaksokSession,
     CodeFile,
-    RuleList,
-    concatRuleList,
+    RDRule,
     Slot,
     Brand,
     EmptyValue,
@@ -29,7 +28,7 @@ export class Scope {
     public readonly session: YaksokSession
     public readonly codeFile?: CodeFile
 
-    public ruleList: RuleList
+    public statementRules: readonly RDRule[] = []
 
     constructor(
         config:
@@ -49,21 +48,14 @@ export class Scope {
             this.codeFile = config.codeFile
             this.session = config.session
 
-            const extendedRules: RuleList = {
-                statement: config.session.extensions.flatMap(
-                    (e) => e.capabilties.Grammer || [],
-                ),
-            }
-
-            this.ruleList = extendedRules
+            this.statementRules = config.session.extensions.flatMap(
+                (extension) => extension.capabilties.Grammer ?? [],
+            )
         } else {
             this.parent = config.parent
             this.session = config.parent.session
             this.codeFile = config.parent.codeFile
 
-            this.ruleList = {
-                statement: [],
-            }
         }
     }
 
@@ -72,14 +64,6 @@ export class Scope {
         this.slots.set(key, slot)
 
         return key
-    }
-
-    public *getSlotNames(): Generator<string | symbol> {
-        yield* this.slots.keys()
-
-        if (this.parent) {
-            yield* this.parent.getSlotNames()
-        }
     }
 
     findSlot(name: string): [SlotKey | null, Scope] {
@@ -96,22 +80,6 @@ export class Scope {
         }
 
         return [null, this]
-    }
-
-    public *getRuleListStack(): Generator<RuleList> {
-        if (this.ruleList) {
-            yield this.ruleList
-        }
-
-        if (this.parent) {
-            yield* this.parent.getRuleListStack()
-        } else {
-            return
-        }
-    }
-
-    public addRuleList(ruleList: RuleList) {
-        this.ruleList = concatRuleList([this.ruleList, ruleList])
     }
 
     public addBuilderPattern(builderPattern: BuilderPattern) {

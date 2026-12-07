@@ -27,7 +27,7 @@ export class ModuleValue extends ObjectValue implements MentionableObject {
         super()
         this[Mentionable] = {
             patterns: frame.scope.builderPatterns,
-            blockRules: frame.scope.ruleList.statement.filter(
+            blockRules: frame.scope.statementRules.filter(
                 (rule) =>
                     UserDefinedRDRule in rule && rule[UserDefinedRDRule] === true,
             ),

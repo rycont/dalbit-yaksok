@@ -1,9 +1,4 @@
-import {
-    BrokenBracketError,
-    ListLiteral,
-    t,
-    TOKEN_TYPE,
-} from '@dalbit-yaksok/core'
+import { BrokenBracketError, ListLiteral, t, TOKEN_TYPE } from '@dalbit-yaksok/core'
 import { createParserMachine, p } from '../machine'
 import type { StartingTokenParser } from '../rule'
 

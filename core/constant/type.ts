@@ -39,7 +39,3 @@ export interface FactoryResult {
     consumed: LineFetcher
     scope?: Scope
 }
-
-export interface RuleList {
-    statement: RDRule[]
-}

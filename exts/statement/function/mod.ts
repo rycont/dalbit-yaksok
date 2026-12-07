@@ -1,6 +1,7 @@
 import {
     AlreadyDefinedFunctionError,
     CapabilityType,
+    ConstantReference,
     Identifier,
     MissingStatementBody,
     Scope,
@@ -229,8 +230,7 @@ const functionGrammer: RDRule = {
                 pattern.length > 0 &&
                 pattern.every((part) => part !== undefined)
             ) {
-                scope.addRuleList({
-                    statement: [
+                scope.statementRules = scope.statementRules.concat(
                         createBlockCallRule(
                             header.signature.functionName,
                             pattern,
@@ -249,8 +249,7 @@ const functionGrammer: RDRule = {
                                 )
                             },
                         ),
-                    ],
-                })
+                )
             }
             return { instance, consumed: headerConsumed }
         }
@@ -281,11 +280,20 @@ const functionGrammer: RDRule = {
             scope.addBuilderPattern({
                 pattern: [names],
                 build: (_args, tokens) =>
-                    new Identifier(
-                        scope,
-                        slotKey,
-                        tokens[0]?.value ?? header.signature.functionName,
-                        tokens,
+                    Object.assign(
+                        new Identifier(
+                            scope,
+                            slotKey,
+                            tokens[0]?.value ??
+                                header.signature.functionName,
+                            tokens,
+                        ),
+                        {
+                            [ConstantReference]: {
+                                parameterScope,
+                                parameters,
+                            },
+                        },
                     ),
             })
         }
@@ -308,16 +316,14 @@ const functionGrammer: RDRule = {
             lastPart?.type === FunctionPartType.parameter &&
             lastPart.params.length > 0
         ) {
-            scope.addRuleList({
-                statement: [
+            scope.statementRules = scope.statementRules.concat(
                     createBlockParameterRule(
                         header.signature.functionName,
                         head,
                         parameterSlots,
                         slotKey,
                     ),
-                ],
-            })
+            )
         }
 
         if (testResult.type === '약속') {

@@ -1,6 +1,5 @@
 import {
     Evaluable,
-    Expression,
     IndexedValue,
     ListIndexMustBeGreaterOrEqualThan0Error,
     ListValue,
@@ -50,7 +49,6 @@ export class TupleLiteral extends Evaluable<Evaluable[]> {
 
     constructor(
         subnode: Evaluable[],
-        public closingParenthesis: Expression | null,
         public override tokens: Token[],
     ) {
         super()
@@ -80,7 +78,6 @@ export class IndexFetch extends Evaluable {
         public list: Evaluable<SubnodeScheme>,
         public index: Evaluable<SubnodeScheme>,
         public override tokens: Token[],
-        public closingBracket?: Expression | null,
     ) {
         super()
     }

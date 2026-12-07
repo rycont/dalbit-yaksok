@@ -99,8 +99,6 @@ export class DeclareEvent implements Statement {
     ) {}
 
     execute(runFrame: RunFrame): Promise<void> {
-        // this.scope.events.set(this.eventId, this)
-
         runFrame.set(
             this.slotKey,
             new EventSubscriptionObject(

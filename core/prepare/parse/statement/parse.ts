@@ -24,8 +24,8 @@ import { mentionBlockRule } from './mention'
 export function parseStatement(lines: TokenLine[], scope: Scope): Statement[] {
     const parsed =
         scope
-            .getRuleListStack()
-            .flatMap((ruleList) => ruleList.statement)
+            .enumerateParent()
+            .flatMap((current) => current.statementRules)
             .map((rdRule) => createStatement(rdRule, lines, scope))
             .find((p) => p !== null) ||
         (lines[0]?.validTokens[0]?.type === TOKEN_TYPE.MENTION

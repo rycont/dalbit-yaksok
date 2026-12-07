@@ -8,6 +8,8 @@ import {
     ErrorOccurredWhileRunningFFIExecution,
     YaksokError,
     EmptyValue,
+    ConstantReference,
+    hasConstantReference,
     SlotKey,
     RunFrame,
     Runnable,
@@ -175,8 +177,44 @@ export class CallValue extends Evaluable {
     }
 
     override validate(): YaksokError[] {
-        return this.target
+        const errors = this.target
             .validate()
             .concat(this.args.flatMap((arg) => arg.validate()), this.parsingErrors)
+
+        if (!hasConstantReference(this.target)) {
+            return errors
+        }
+
+        const { parameterScope, parameters } = this.target[
+            ConstantReference
+        ] as { parameterScope: Scope; parameters: readonly SlotKey[] }
+        if (this.args.length > parameters.length) {
+            errors.push(
+                new TooManyArgumentsError({
+                    tokens: this.tokens,
+                    resource: {
+                        expectedMax: parameters.length,
+                        given: this.args.length,
+                    },
+                }),
+            )
+            return errors
+        }
+
+        const missing = parameters
+            .slice(this.args.length)
+            .map((key) => getParameterSlot(parameterScope, key))
+            .filter((parameter) => !parameter.optional)
+        if (missing.length > 0) {
+            errors.push(
+                new MissingRequiredArgumentError({
+                    tokens: this.tokens,
+                    scope: this.target.scope,
+                    resource: { names: missing.map((parameter) => parameter.name) },
+                }),
+            )
+        }
+
+        return errors
     }
 }

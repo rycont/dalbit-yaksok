@@ -1,7 +1,6 @@
 import {
     BrokenBracketError,
     EmptyLiteral,
-    Expression,
     IndexFetch,
     MissingEvaluable,
     t,
@@ -13,12 +12,12 @@ import type { ComposingTokenParser } from '../rule'
 const parseIndex = createParserMachine('open', {
     open: p.target('index'),
     index: p.match([
-        { pattern: t.CLOSING_BRACKET(']'), target: 'close', record: true },
+        { pattern: t.CLOSING_BRACKET(']'), target: 'close' },
         {
             parse: 'evaluable',
             record: 'index',
             terminate: [
-                { pattern: t.CLOSING_BRACKET(']'), target: 'close', record: true },
+                { pattern: t.CLOSING_BRACKET(']'), target: 'close' },
             ],
             terminateFallback: ({ consumed, rest }) =>
                 rest.length === 0
@@ -46,16 +45,10 @@ export const indexComposer: ComposingTokenParser = {
 
         const { records, consumed, rest, errors } = result
         const index = records.index?.[0]
-        const bracket = records['index-close']?.[0]
-        const close =
-            bracket?.type === 'token'
-                ? new Expression(bracket.token.value, [bracket.token])
-                : null
         const fetch = new IndexFetch(
             node,
             index?.type === 'evaluable' ? index.evaluable : new EmptyLiteral(),
             node.tokens.concat(consumed),
-            close,
         )
         if (!index) {
             fetch.parsingErrors.push(

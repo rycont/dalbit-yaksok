@@ -14,7 +14,6 @@ import {
     SlotKey,
     createModuleSlot,
     createRunFrame,
-    createRuleList,
     ModuleValue,
 } from '@dalbit-yaksok/core'
 
@@ -79,7 +78,7 @@ export class YaksokSession {
         // 전역 스코프는 파일 스코프들이 이미 확장 규칙을 가지므로 규칙은
         // 비워 두고, 모듈 슬롯만 담는다.
         this.globalScope = new Scope({ session: this })
-        this.globalScope.ruleList = createRuleList()
+        this.globalScope.statementRules = []
         this.globalFrame = createRunFrame(this.globalScope, null)
     }
 

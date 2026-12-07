@@ -1,5 +1,7 @@
 import {
     ErrorInModuleError,
+    ConstantReference,
+    hasConstantReference,
     hasReferenceSlot,
     ReferenceSlot,
     RunFrame,
@@ -22,6 +24,12 @@ export class Mention extends Evaluable {
 
     get [StandaloneExpression](): boolean {
         return isStandaloneExpression(this.instance)
+    }
+
+    get [ConstantReference]() {
+        return hasConstantReference(this.instance)
+            ? this.instance[ConstantReference]
+            : undefined
     }
 
     override get isNonAtomicOperand(): boolean {
