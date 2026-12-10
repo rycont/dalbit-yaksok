@@ -7,6 +7,8 @@ import {
     isStandaloneExpression,
     Token,
     YaksokError,
+    ConstantReference,
+    isConstantReference,
 } from '@dalbit-yaksok/core'
 import { Evaluable } from './base'
 
@@ -18,6 +20,17 @@ export class Mention extends Evaluable {
         public override tokens: Token[],
     ) {
         super()
+    }
+
+    get [ConstantReference]() {
+        return (
+            isConstantReference(this.instance) &&
+            this.instance[ConstantReference]
+        )
+    }
+
+    get [ReferenceSlot]() {
+        return hasReferenceSlot(this.instance) && this.instance[ReferenceSlot]
     }
 
     get [StandaloneExpression](): boolean {

@@ -9,6 +9,7 @@ import {
     CannotParseError,
     ReferenceSlot,
     MissingEvaluable,
+    ConstantReference,
 } from '@dalbit-yaksok/core'
 
 export type SubnodeScheme =
@@ -98,6 +99,7 @@ export class EmptyEvaluable extends Evaluable {
 
 export class Identifier extends Evaluable {
     static override friendlyName = '식별자'
+
     public [ReferenceSlot]!: SlotKey | null
 
     constructor(
@@ -105,9 +107,19 @@ export class Identifier extends Evaluable {
         slotKey: SlotKey | null,
         public override value: string,
         public override tokens: Token[],
+        private readonly isFinalized: boolean,
     ) {
         super()
         this[ReferenceSlot] = slotKey
+    }
+
+    get [ConstantReference]() {
+        return this.isFinalized
+            ? {
+                  slotKey: this[ReferenceSlot],
+                  scope: this.scope,
+              }
+            : null
     }
 
     override toPrint(): string {

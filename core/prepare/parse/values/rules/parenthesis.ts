@@ -46,6 +46,7 @@ export const callComposer: ComposingTokenParser = {
         const args = (records.items ?? []).flatMap((entry) =>
             entry.type === 'evaluable' ? [entry.evaluable] : [],
         )
+
         yield [new CallValue(node, args, node.tokens.concat(consumed)), rest]
     },
 }

@@ -151,9 +151,9 @@ const functionGrammer: RDRule = {
             lastPart.params.length > 1
         const interleaved =
             lastPart?.type !== FunctionPartType.parameter ||
-            headerParts.slice(0, -1).some(
-                (part) => part.type === FunctionPartType.parameter,
-            )
+            headerParts
+                .slice(0, -1)
+                .some((part) => part.type === FunctionPartType.parameter)
         const parameterSlots = new Map<ParameterElement, SlotKey>()
         const pattern = headerParts.map((part) => {
             if (part.type === FunctionPartType.static) {
@@ -180,7 +180,13 @@ const functionGrammer: RDRule = {
                 parameterScope.addBuilderPattern({
                     pattern: [new Set([name])],
                     build: (_args, tokens) =>
-                        new Identifier(parameterScope, key, name, tokens),
+                        new Identifier(
+                            parameterScope,
+                            key,
+                            name,
+                            tokens,
+                            false,
+                        ),
                 })
                 return key
             })
@@ -195,7 +201,12 @@ const functionGrammer: RDRule = {
             return members[0]
         })
 
-        const runnableSlot = createFunctionSlot(header.signature.functionName)
+        const parameters = Array.from(parameterSlots.values())
+        const runnableSlot = createFunctionSlot(
+            header.signature.functionName,
+            parameterScope,
+            parameters,
+        )
         const hasDuplicatedHeader = scope.slots
             .values()
             .some((s) => s.name === header.signature.functionName)
@@ -254,7 +265,6 @@ const functionGrammer: RDRule = {
             }
             return { instance, consumed: headerConsumed }
         }
-        const parameters = Array.from(parameterSlots.values())
 
         const [names, groupKey] = pattern
         if (
@@ -286,6 +296,7 @@ const functionGrammer: RDRule = {
                         slotKey,
                         tokens[0]?.value ?? header.signature.functionName,
                         tokens,
+                        true,
                     ),
             })
         }
@@ -338,8 +349,6 @@ const functionGrammer: RDRule = {
                           slotKey,
                           body,
                           line.validTokens.concat(body.tokens),
-                          parameterScope,
-                          parameters,
                       )
 
             instance.parsingErrors = body.validate().concat(header.validate())

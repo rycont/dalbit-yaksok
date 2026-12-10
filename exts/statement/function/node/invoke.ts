@@ -15,10 +15,14 @@ import {
     ReferenceSlot,
     StandaloneExpression,
     NonAtomicOperandError,
+    RunnableObject,
+    isConstantReference,
+    hasReferenceSlot,
+    ConstantReference,
 } from '@dalbit-yaksok/core'
 import { MissingRequiredArgumentError } from '../error/missing-required'
 import { TooManyArgumentsError } from '../error/too-many-arguments'
-import { getParameterSlot } from '../slot'
+import { getParameterSlot, isFunctionSlot } from '../slot'
 
 export class FunctionInvoke extends Evaluable {
     static override friendlyName = '약속 사용하기'
@@ -125,41 +129,63 @@ export class CallValue extends Evaluable {
         super()
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
-        const target = await this.target.execute(runFrame)
+    private validateValue(
+        target: ValueType | RunnableObject,
+    ): asserts target is ValueType & RunnableObject {
         if (!isRunnable(target)) {
             const error = new YaksokError({ tokens: this.target.tokens })
             error.message = '호출할 수 있는 약속이 아니에요.'
             throw error
         }
+    }
 
-        const callable = target[Runnable]
-        const { parameterScope, parameters = [] } = callable
-        if (this.args.length > parameters.length) {
+    private validateParameter(
+        params: readonly SlotKey[],
+        paramScope: Scope,
+    ): readonly SlotKey[] {
+        if (params === undefined) {
+            return []
+        }
+
+        const missing = params
+            .slice(this.args.length)
+            .map((key) => getParameterSlot(paramScope, key))
+            .filter((parameter) => !parameter.optional)
+
+        if (missing.length > 0) {
+            throw new MissingRequiredArgumentError({
+                tokens: this.tokens,
+                resource: { names: missing.map((parameter) => parameter.name) },
+            })
+        }
+
+        if (this.args.length > params.length) {
             throw new TooManyArgumentsError({
                 tokens: this.tokens,
                 resource: {
-                    expectedMax: parameters.length,
+                    expectedMax: params.length,
                     given: this.args.length,
                 },
             })
         }
 
-        const missing = parameters
-            .slice(this.args.length)
-            .map((key) => getParameterSlot(parameterScope, key))
-            .filter((parameter) => !parameter.optional)
-        if (missing.length > 0) {
-            throw new MissingRequiredArgumentError({
-                tokens: this.tokens,
-                scope: runFrame.scope,
-                resource: { names: missing.map((parameter) => parameter.name) },
-            })
-        }
+        return params
+    }
+
+    override async execute(runFrame: RunFrame): Promise<ValueType> {
+        const target = await this.target.execute(runFrame)
+        this.validateValue(target)
+
+        const callable = target[Runnable]
+
+        const params = this.validateParameter(
+            target[Runnable].parameters,
+            target[Runnable].parameterScope,
+        )
 
         const args = new Map(
             await Promise.all(
-                parameters.map(
+                params.map(
                     async (key, index) =>
                         [
                             key,
@@ -175,8 +201,24 @@ export class CallValue extends Evaluable {
     }
 
     override validate(): YaksokError[] {
+        let parameterErrors: YaksokError[] = []
+
+        if (isConstantReference(this.target) && hasReferenceSlot(this.target)) {
+            const reference = this.target[ConstantReference]
+            const slot = reference.scope.slots.get(reference.slotKey)
+
+            if (slot && isFunctionSlot(slot)) {
+                try {
+                    this.validateParameter(slot.parameters, slot.parameterScope)
+                } catch (e) {
+                    parameterErrors = parameterErrors.concat(e)
+                }
+            }
+        }
+
         return this.target
             .validate()
+            .concat(parameterErrors)
             .concat(this.args.flatMap((arg) => arg.validate()))
     }
 }
