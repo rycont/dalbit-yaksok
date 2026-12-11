@@ -1,7 +1,7 @@
 import {
     DictLiteral,
+    Evaluable,
     Expression,
-    KeyValuePair,
     t,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
@@ -11,22 +11,33 @@ import type { StartingTokenParser } from '../rule'
 const parseDict = createParserMachine('open', {
     open: p.target('key'),
     key: p.match([
-        { pattern: t.CLOSING_BRACE(), target: 'close', record: 'brace' },
-        { pattern: t.NEW_LINE_IN_SEQUENCE(), target: 'key' },
-        { pattern: t.IDENTIFIER(), target: 'colon', record: 'entries' },
-        { pattern: t.NUMBER(), target: 'colon', record: 'entries' },
+        p.token({
+            pattern: t.CLOSING_BRACE(),
+            target: 'close',
+            record: 'brace',
+        }),
+        p.token({ pattern: t.NEW_LINE_IN_SEQUENCE(), target: 'key' }),
+        p.token({
+            pattern: t.IDENTIFIER(),
+            target: 'colon',
+            record: 'entries',
+        }),
+        p.token({ pattern: t.NUMBER(), target: 'colon', record: 'entries' }),
     ]),
-    colon: p.match([{ pattern: t.COLON(), target: 'value' }]),
+    colon: p.match([p.token({ pattern: t.COLON(), target: 'value' })]),
     value: p.match([
-        {
-            parse: 'evaluable',
+        p.value({
             record: 'entries',
             terminate: [
-                { pattern: t.COMMA(), target: 'key' },
-                { pattern: t.NEW_LINE_IN_SEQUENCE(), target: 'key' },
-                { pattern: t.CLOSING_BRACE(), target: 'close', record: 'brace' },
+                p.token({ pattern: t.COMMA(), target: 'key' }),
+                p.token({ pattern: t.NEW_LINE_IN_SEQUENCE(), target: 'key' }),
+                p.token({
+                    pattern: t.CLOSING_BRACE(),
+                    target: 'close',
+                    record: 'brace',
+                }),
             ],
-        },
+        }),
     ]),
     close: p.terminate,
 })
@@ -34,47 +45,42 @@ const parseDict = createParserMachine('open', {
 export const dictStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_BRACE,
     *parse(tokens, parse) {
-        const result = parseDict(tokens, parse)
-        if (!result) {
-            return
-        }
+        const candidates = parseDict(tokens, parse)
 
-        const { records, consumed, rest } = result
-        const close = records.brace?.[0]
-        if (close?.type !== 'token') {
-            return
-        }
+        for (const candidate of candidates) {
+            const close = candidate.records.get('brace')?.[0]
 
-        const entries = records.entries ?? []
-        const pairs: KeyValuePair[] = []
-        for (let i = 0; i < entries.length; i += 2) {
-            const key = entries[i]
-            const value = entries[i + 1]
-            if (key.type !== 'token' || value?.type !== 'evaluable') {
+            if (close?.type !== 'token') {
                 return
             }
 
-            const token = key.token
-            const name =
-                token.type === TOKEN_TYPE.NUMBER
-                    ? Number(token.value)
-                    : token.value
-            pairs.push(
-                new KeyValuePair(
-                    name,
-                    value.evaluable,
-                    [token, ...value.evaluable.tokens],
-                ),
-            )
-        }
+            const entries = candidate.records.get('entries') ?? []
+            const pairs = new Map<string | number, Evaluable>()
 
-        yield [
-            new DictLiteral(
-                pairs,
-                new Expression(close.token.value, [close.token]),
-                consumed,
-            ),
-            rest,
-        ]
+            for (let i = 0; i < entries.length; i += 2) {
+                const key = entries[i]
+                const value = entries[i + 1]
+                if (key.type !== 'token' || value?.type !== 'value') {
+                    return
+                }
+
+                const token = key.value
+                const name =
+                    token.type === TOKEN_TYPE.NUMBER
+                        ? Number(token.value)
+                        : token.value
+
+                pairs.set(name, value.value)
+            }
+
+            yield [
+                new DictLiteral(
+                    pairs,
+                    new Expression(close.value.value, [close.value]),
+                    candidate.consumed,
+                ),
+                candidate.rest,
+            ]
+        }
     },
 }

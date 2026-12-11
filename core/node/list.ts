@@ -41,7 +41,6 @@ export class ListLiteral extends Evaluable<Evaluable[]> {
 
     constructor(
         items: Evaluable[],
-        public closingBracket: Expression | null,
         public override tokens: Token[],
     ) {
         super()
@@ -62,19 +61,21 @@ export class ListLiteral extends Evaluable<Evaluable[]> {
             .flatMap((item) => item.validate())
             .filter((error): error is YaksokError => !!error)
 
-        const bracketErrors = this.closingBracket
-            ? []
-            : [
-                  new BrokenBracketError({
-                      resource: {
-                          message: `목록에는 닫는 괄호가 필요해요. 쉼표로 값을 나열하고 나서, ${blue(']')}로 목록을 닫아주세요.`,
-                      },
-                      node: this,
-                      scope: this.scope,
-                  }),
-              ]
+        return errors
 
-        return errors.concat(bracketErrors)
+        //         const bracketErrors = this.closingBracket
+        //             ? []
+        //             : [
+        //                   new BrokenBracketError({
+        //                       resource: {
+        //                           message: `목록에는 닫는 괄호가 필요해요. 쉼표로 값을 나열하고 나서, ${blue(']')}로 목록을 닫아주세요.`,
+        //                       },
+        //                       node: this,
+        //                       scope: this.scope,
+        //                   }),
+        //               ]
+        //
+        //         return errors.concat(bracketErrors)
     }
 }
 
@@ -127,7 +128,6 @@ export class IndexFetch extends Evaluable {
         public list: Evaluable<SubnodeScheme>,
         public index: Evaluable<SubnodeScheme>,
         public override tokens: Token[],
-        public closingBracket?: Expression | null,
     ) {
         super()
     }
@@ -267,19 +267,21 @@ export class IndexFetch extends Evaluable {
             ...(this.index.validate() || []),
         ]
 
-        const bracketErrors =
-            this.closingBracket === null
-                ? [
-                      new BrokenBracketError({
-                          resource: {
-                              message: `값을 가져올 인덱스에는 닫는 괄호가 필요해요. ${blue(']')}로 인덱스를 닫아주세요.`,
-                          },
-                          node: this,
-                          scope: this.scope,
-                      }),
-                  ]
-                : []
+        return errors
 
-        return errors.concat(bracketErrors)
+        // const bracketErrors =
+        //     this.closingBracket === null
+        //         ? [
+        //               new BrokenBracketError({
+        //                   resource: {
+        //                       message: `값을 가져올 인덱스에는 닫는 괄호가 필요해요. ${blue(']')}로 인덱스를 닫아주세요.`,
+        //                   },
+        //                   node: this,
+        //                   scope: this.scope,
+        //               }),
+        //           ]
+        //         : []
+
+        // return errors.concat(bracketErrors)
     }
 }

@@ -10,45 +10,22 @@ import {
 } from '@dalbit-yaksok/core'
 import { blue } from '../util/terminal.ts'
 
-export class KeyValuePair extends Expression<Evaluable> {
-    static override friendlyName = '키-값 쌍'
-
-    constructor(
-        public key: string | number,
-        entry: Evaluable,
-        public override tokens: Token[] = [],
-    ) {
-        super(String(key), tokens)
-        this.subnode = entry
-    }
-}
-
-export class KeyValuePairSequence extends Expression<KeyValuePair[]> {
-    static override friendlyName = '키-값 쌍 목록'
-
-    constructor(
-        pairs: KeyValuePair[],
-        public override tokens: Token[] = [],
-    ) {
-        super('키-값 쌍 목록', tokens)
-        this.subnode = pairs
-    }
-}
-
-export class DictLiteral extends Evaluable<KeyValuePair[]> {
+export class DictLiteral extends Evaluable {
     static override friendlyName = '사전'
 
     constructor(
-        pairs: KeyValuePair[],
+        private entries: Map<string | number, Evaluable>,
         public closingBrace: Expression | null,
         public override tokens: Token[] = [],
     ) {
         super()
-        this.subnode = pairs
     }
 
     override validate(): YaksokError[] {
-        const errors = this.subnode.flatMap((pair) => pair.subnode.validate())
+        const errors = this.entries
+            .values()
+            .flatMap((value) => value.validate())
+            .toArray()
 
         const bracketErrors = this.closingBrace
             ? []
@@ -68,13 +45,12 @@ export class DictLiteral extends Evaluable<KeyValuePair[]> {
     override async execute(runFrame: RunFrame): Promise<ValueType> {
         const evaluatedEntries = new Map(
             await Promise.all(
-                this.subnode.map(
-                    async (pair) =>
-                        [
-                            pair.key,
-                            await pair.subnode.execute(runFrame),
-                        ] as const,
-                ),
+                this.entries
+                    .entries()
+                    .map(
+                        async ([key, value]) =>
+                            [key, await value.execute(runFrame)] as const,
+                    ),
             ),
         )
 

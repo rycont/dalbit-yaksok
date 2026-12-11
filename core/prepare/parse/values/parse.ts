@@ -17,11 +17,7 @@ import { emptyStarter } from './rules/empty'
 import { indexComposer } from './rules/index'
 import { listStarter } from './rules/list'
 import { numberStarter } from './rules/number'
-import {
-    keywordOperators,
-    operators,
-    prefixNotStarter,
-} from './rules/operator'
+import { keywordOperators, operators, prefixNotStarter } from './rules/operator'
 import { callComposer, parenthesisStarter } from './rules/parenthesis'
 import { stringStarters } from './rules/string'
 import { typeCastComposer } from './rules/typecast'
@@ -53,6 +49,7 @@ export function* parseValue(
     sequence?: ComposingTokenParser['sequence'],
 ): ValueParseResult {
     const firstToken = tokens[0]
+
     if (!firstToken) {
         return
     }
@@ -138,17 +135,14 @@ export function* parseValue(
                 continue
             }
 
-            const candidates = composer.parse(
-                parsed,
-                tokens,
-                (parsingTokens) =>
-                    parseValue(
-                        builders,
-                        parsingTokens,
-                        extraStarters,
-                        stackedTries,
-                        composer.sequence,
-                    ),
+            const candidates = composer.parse(parsed, tokens, (parsingTokens) =>
+                parseValue(
+                    builders,
+                    parsingTokens,
+                    extraStarters,
+                    stackedTries,
+                    composer.sequence,
+                ),
             )
 
             for (const candidate of candidates) {

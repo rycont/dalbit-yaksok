@@ -1,17 +1,20 @@
-import { Expression, IndexFetch, t, TOKEN_TYPE } from '@dalbit-yaksok/core'
+import { IndexFetch, t, TOKEN_TYPE } from '@dalbit-yaksok/core'
 import { createParserMachine, p } from '../machine'
+
 import type { ComposingTokenParser } from '../rule'
 
 const parseIndex = createParserMachine('open', {
     open: p.target('index'),
     index: p.match([
-        {
-            parse: 'evaluable',
+        p.value({
             record: 'index',
             terminate: [
-                { pattern: t.CLOSING_BRACKET(']'), target: 'close', record: true },
+                p.token({
+                    pattern: t.CLOSING_BRACKET(']'),
+                    target: 'close',
+                }),
             ],
-        },
+        }),
     ]),
     close: p.terminate,
 })
@@ -21,26 +24,23 @@ export const indexComposer: ComposingTokenParser = {
     value: new Set(['[']),
     requiresAtomicTarget: true,
     *parse(node, tokens, parse) {
-        const result = parseIndex(tokens, parse)
-        if (!result) {
-            return
-        }
+        const candidates = parseIndex(tokens, parse)
+        for (const candidate of candidates) {
+            const index = candidate.records.get('index')?.[0]
+            const close = candidate.records.get('close')?.[0]
 
-        const { records, consumed, rest } = result
-        const index = records.index?.[0]
-        const close = records['index-close']?.[0]
-        if (index?.type !== 'evaluable' || close?.type !== 'token') {
-            return
-        }
+            if (index?.type !== 'value' || close?.type !== 'token') {
+                return
+            }
 
-        yield [
-            new IndexFetch(
-                node,
-                index.evaluable,
-                node.tokens.concat(consumed),
-                new Expression(close.token.value, [close.token]),
-            ),
-            rest,
-        ]
+            yield [
+                new IndexFetch(
+                    node,
+                    index.value,
+                    node.tokens.concat(candidate.consumed),
+                ),
+                candidate.rest,
+            ]
+        }
     },
 }

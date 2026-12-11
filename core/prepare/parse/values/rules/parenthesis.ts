@@ -12,23 +12,29 @@ import type { ComposingTokenParser, StartingTokenParser } from '../rule'
 const parseParenthesis = createParserMachine('open', {
     open: p.target('item'),
     item: p.match([
-        {
+        p.token({
             pattern: t.CLOSING_PARENTHESIS(),
             target: 'close',
             record: 'close',
-        },
-        {
-            parse: 'evaluable',
+        }),
+        p.value({
             record: 'items',
             terminate: [
-                { pattern: t.COMMA(), target: 'item', record: 'commas' },
-                {
+                p.token({
+                    pattern: t.COMMA(),
+                    target: 'item',
+                    record: 'commas',
+                }),
+                p.token({
                     pattern: t.CLOSING_PARENTHESIS(),
                     target: 'close',
                     record: 'close',
-                },
+                }),
             ],
-        },
+            onFailure() {
+                console.log('뭔가 안됨')
+            },
+        }),
     ]),
     close: p.terminate,
 })
