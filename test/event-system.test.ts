@@ -4,23 +4,36 @@ import { test, expect } from 'vite-plus/test'
 test('멘션 이벤트의 머리 인자와 콜백은 구독자 스코프를 사용한다', async () => {
     const output: string[] = []
     const session = new YaksokSession({ stdout: (line) => output.push(line) })
-    await session.addModule('장치', `
+    await session
+        .addModule(
+            '장치',
+            `
 값 = 99
 이벤트(TEST_EVENT), 테스트 (인자) 이벤트
-`).run()
+`,
+        )
+        .run()
 
     const received: unknown[] = []
-    session.eventCreation.sub('TEST_EVENT', async (args, callback, terminate) => {
-        received.push(dalbitToJS(args.get('인자')!))
-        await callback()
-        terminate()
-    })
+    session.eventCreation.sub(
+        'TEST_EVENT',
+        async (args, callback, terminate) => {
+            received.push(dalbitToJS(args.get('인자')!))
+            await callback()
+            terminate()
+        },
+    )
 
-    await session.addModule('main', `
+    await session
+        .addModule(
+            'main',
+            `
 값 = 9
 @장치 테스트 값 이벤트
     값 보여주기
-`).run()
+`,
+        )
+        .run()
 
     expect(received).toEqual([9])
     expect(output).toEqual(['9'])

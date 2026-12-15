@@ -14,13 +14,15 @@ const targets = new Map<string, TypeCastTarget>([
 const parseTypeCast = createParserMachine('particle', {
     particle: p.target('type'),
     type: p.match([
-        {
+        p.token({
             pattern: t.IDENTIFIER(...targets.keys()),
             target: 'verb',
             record: 'type',
-        },
+        }),
     ]),
-    verb: p.match([{ pattern: t.IDENTIFIER('바꾸기'), target: 'close' }]),
+    verb: p.match([
+        p.token({ pattern: t.IDENTIFIER('바꾸기'), target: 'close' }),
+    ]),
     close: p.terminate,
 })
 
@@ -29,18 +31,26 @@ export const typeCastComposer: ComposingTokenParser = {
     value: new Set(['을', '를']),
     requiresAtomicTarget: true,
     *parse(node, tokens, parse) {
-        const result = parseTypeCast(tokens, parse)
-        const type = result?.records.type?.[0]
-        if (!result || type?.type !== 'token') {
-            return
-        }
+        const candidates = parseTypeCast(tokens, parse)
 
-        const target = targets.get(type.token.value)
-        if (target !== undefined) {
-            yield [
-                new TypeCast(node, target, node.tokens.concat(result.consumed)),
-                result.rest,
-            ]
+        for (const candidate of candidates) {
+            const type = candidate?.records.get('type')?.[0]
+
+            if (type?.type !== 'token') {
+                return
+            }
+
+            const target = targets.get(type.value.value)
+            if (target !== undefined) {
+                yield [
+                    new TypeCast(
+                        node,
+                        target,
+                        node.tokens.concat(candidate.consumed),
+                    ),
+                    candidate.rest,
+                ]
+            }
         }
     },
 }

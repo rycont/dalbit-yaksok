@@ -4,8 +4,10 @@ import type { ComposingTokenParser } from '../rule'
 
 const parseTypeOf = createParserMachine('of', {
     of: p.target('value'),
-    value: p.match([{ pattern: t.IDENTIFIER('값'), target: 'kind' }]),
-    kind: p.match([{ pattern: t.IDENTIFIER('종류'), target: 'close' }]),
+    value: p.match([p.token({ pattern: t.IDENTIFIER('값'), target: 'kind' })]),
+    kind: p.match([
+        p.token({ pattern: t.IDENTIFIER('종류'), target: 'close' }),
+    ]),
     close: p.terminate,
 })
 
@@ -14,11 +16,12 @@ export const typeOfComposer: ComposingTokenParser = {
     value: new Set(['의']),
     requiresAtomicTarget: true,
     *parse(node, tokens, parse) {
-        const result = parseTypeOf(tokens, parse)
-        if (result) {
+        const candidates = parseTypeOf(tokens, parse)
+
+        for (const candidate of candidates) {
             yield [
-                new TypeOf(node, node.tokens.concat(result.consumed)),
-                result.rest,
+                new TypeOf(node, node.tokens.concat(candidate.consumed)),
+                candidate.rest,
             ]
         }
     },

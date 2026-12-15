@@ -1,5 +1,4 @@
 import {
-    Expression,
     t,
     TOKEN_TYPE,
     TupleLiteral,
@@ -31,9 +30,6 @@ const parseParenthesis = createParserMachine('open', {
                     record: 'close',
                 }),
             ],
-            onFailure() {
-                console.log('뭔가 안됨')
-            },
         }),
     ]),
     close: p.terminate,
@@ -43,42 +39,45 @@ export const callComposer: ComposingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_PARENTHESIS,
     requiresAtomicTarget: true,
     *parse(node, tokens, parse) {
-        const result = parseParenthesis(tokens, parse)
-        if (!result) {
-            return
+        const candidates = parseParenthesis(tokens, parse)
+
+        for (const candidate of candidates) {
+            const args = (candidate.records.get('items') ?? []).flatMap(
+                (entry) => (entry.type === 'value' ? [entry.value] : []),
+            )
+
+            yield [
+                new CallValue(
+                    node,
+                    args,
+                    node.tokens.concat(candidate.consumed),
+                ),
+                candidate.rest,
+            ]
         }
-
-        const { records, consumed, rest } = result
-        const args = (records.items ?? []).flatMap((entry) =>
-            entry.type === 'evaluable' ? [entry.evaluable] : [],
-        )
-
-        yield [new CallValue(node, args, node.tokens.concat(consumed)), rest]
     },
 }
 
 export const parenthesisStarter: StartingTokenParser = {
     tokenType: TOKEN_TYPE.OPENING_PARENTHESIS,
     *parse(tokens, parse) {
-        const result = parseParenthesis(tokens, parse)
-        if (!result) {
-            return
-        }
+        const candidates = parseParenthesis(tokens, parse)
 
-        const { records, consumed, rest } = result
-        const bracket = records.close?.[0]
-        if (bracket?.type !== 'token') {
-            return
-        }
+        for (const candidate of candidates) {
+            const bracket = candidate.records.get('close')?.[0]
+            if (bracket?.type !== 'token') {
+                return
+            }
 
-        const items = (records.items ?? []).flatMap((entry) =>
-            entry.type === 'evaluable' ? [entry.evaluable] : [],
-        )
-        const close = new Expression(bracket.token.value, [bracket.token])
-        const node =
-            items.length === 1 && !records.commas
-                ? new ValueWithParenthesis(items[0], close, consumed)
-                : new TupleLiteral(items, close, consumed)
-        yield [node, rest]
+            const items = (candidate.records.get('items') ?? []).flatMap(
+                (entry) => (entry.type === 'value' ? [entry.value] : []),
+            )
+
+            const node =
+                items.length === 1 && !candidate.records.get('commas')
+                    ? new ValueWithParenthesis(items[0], candidate.consumed)
+                    : new TupleLiteral(items, candidate.consumed)
+            yield [node, candidate.rest]
+        }
     },
 }
