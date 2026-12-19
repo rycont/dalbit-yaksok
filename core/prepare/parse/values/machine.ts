@@ -1,7 +1,7 @@
 import { ChainShapeBase, Matcher } from '@dalbit-yaksok/pattern'
 import { Token } from '../../tokenize/token'
 import { NestedValueParser, ValueParseResult } from './rule'
-import { Evaluable } from '../../../mod'
+import { Evaluable, YaksokError } from '../../../mod'
 
 const TERMINATE = Symbol('terminate')
 
@@ -21,6 +21,7 @@ interface TokenRecord {
 }
 
 interface Movement {
+    errors: YaksokError[]
     stageKey?: string
     nextStage: StageRef
     tokens: Token[]
@@ -30,12 +31,14 @@ interface Movement {
 interface Stage {
     recordGroup?: string
     run: (props: {
+        records: (ValueRecord | TokenRecord)[]
         context: {
             parse(): ValueParseResult
         }
         move: (props: {
             stage: string | StageRef
             tokens: Token[]
+            errors?: YaksokError[]
             recordGroup?: string | false
             recordValue?: Evaluable
         }) => Movement
@@ -44,12 +47,18 @@ interface Stage {
 }
 
 export const p = {
-    target(next: string): Stage {
+    target(
+        next: string,
+        config: {
+            record?: string
+        } = {},
+    ): Stage {
         return {
             run: function* ({ move, tokens }) {
                 yield move({
                     stage: next,
                     tokens: tokens.slice(1),
+                    recordGroup: config.record,
                 })
             },
         }
@@ -61,6 +70,10 @@ export const p = {
     }): Stage {
         return {
             run: function* ({ move, tokens }) {
+                if (tokens.length === 0) {
+                    return
+                }
+
                 const test = props.pattern.func(props.pattern.id, tokens[0])
 
                 if (!test) {
@@ -71,6 +84,21 @@ export const p = {
                     stage: props.target,
                     tokens: tokens.slice(1),
                     recordGroup: props.record ?? props.target,
+                })
+            },
+        }
+    },
+    fallback(
+        failure: (record: (ValueRecord | TokenRecord)[]) => YaksokError,
+    ): Stage {
+        return {
+            run: function* ({ records, move }) {
+                const errorInstance = failure(records)
+
+                yield move({
+                    stage: TERMINATE,
+                    tokens: [],
+                    errors: [errorInstance],
                 })
             },
         }
@@ -112,20 +140,24 @@ function* visit(
     stageName: string | undefined,
     stage: StageRef,
     tokens: Token[],
+    records: (ValueRecord | TokenRecord)[],
     parse: NestedValueParser,
 ): Generator<{
     records: (ValueRecord | TokenRecord)[]
     rest: Token[]
+    errors: YaksokError[]
 }> {
     if (stage === TERMINATE) {
         yield {
             records: [],
             rest: tokens,
+            errors: [],
         }
         return
     }
 
     const movements = stage.run({
+        records,
         context: {
             parse() {
                 return parse(tokens)
@@ -161,6 +193,7 @@ function* visit(
                 nextStage,
                 tokens: props.tokens,
                 record,
+                errors: props.errors || [],
             }
         },
     })
@@ -173,6 +206,7 @@ function* visit(
             movement.stageKey,
             nextStage,
             movement.tokens,
+            movement.record ? records.concat(movement.record) : records,
             parse,
         )
 
@@ -182,6 +216,7 @@ function* visit(
                     ? visitPath.records.concat(movement.record)
                     : visitPath.records,
                 rest: visitPath.rest,
+                errors: visitPath.errors.concat(movement.errors),
             }
         }
     }
@@ -194,6 +229,7 @@ export function createParserMachine(initialStage: string, machine: Machine) {
             initialStage,
             machine[initialStage],
             tokens,
+            [],
             parse,
         )
 
@@ -216,9 +252,11 @@ export function createParserMachine(initialStage: string, machine: Machine) {
                     rest: path.rest,
                     records: recordMap,
                     consumed: tokens,
+                    errors: path.errors,
                 }
             } else {
                 yield {
+                    errors: path.errors,
                     rest: path.rest,
                     records: recordMap,
                     consumed: tokens.slice(0, tokens.indexOf(path.rest[0])),

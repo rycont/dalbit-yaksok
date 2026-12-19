@@ -1,4 +1,5 @@
 import {
+    BrokenBracketError,
     t,
     TOKEN_TYPE,
     TupleLiteral,
@@ -28,6 +29,19 @@ const parseParenthesis = createParserMachine('open', {
                     pattern: t.CLOSING_PARENTHESIS(),
                     target: 'close',
                     record: 'close',
+                }),
+                p.fallback((record) => {
+                    const openToken = record.find((r) => r.key === 'open')
+
+                    return new BrokenBracketError({
+                        resource: {
+                            message: '튜플에는 닫는 괄호가 필요해요.',
+                        },
+                        tokens:
+                            openToken?.type === 'token'
+                                ? [openToken.value]
+                                : [],
+                    })
                 }),
             ],
         }),
@@ -64,11 +78,6 @@ export const parenthesisStarter: StartingTokenParser = {
         const candidates = parseParenthesis(tokens, parse)
 
         for (const candidate of candidates) {
-            const bracket = candidate.records.get('close')?.[0]
-            if (bracket?.type !== 'token') {
-                return
-            }
-
             const items = (candidate.records.get('items') ?? []).flatMap(
                 (entry) => (entry.type === 'value' ? [entry.value] : []),
             )
@@ -77,6 +86,9 @@ export const parenthesisStarter: StartingTokenParser = {
                 items.length === 1 && !candidate.records.get('commas')
                     ? new ValueWithParenthesis(items[0], candidate.consumed)
                     : new TupleLiteral(items, candidate.consumed)
+
+            node.parsingErrors = node.parsingErrors.concat(candidate.errors)
+
             yield [node, candidate.rest]
         }
     },

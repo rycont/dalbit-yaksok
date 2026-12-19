@@ -58,7 +58,7 @@ export class ListLiteral extends Evaluable<Evaluable[]> {
             .flatMap((item) => item.validate())
             .filter((error): error is YaksokError => !!error)
 
-        return errors
+        return errors.concat(this.parsingErrors)
     }
 }
 

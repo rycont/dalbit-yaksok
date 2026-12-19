@@ -102,7 +102,13 @@ const extension: Extension = {
                             scope.addBuilderPattern({
                                 pattern: [new Set([name])],
                                 build: (_args, tokens) =>
-                                    new Identifier(scope, key, name, tokens),
+                                    new Identifier(
+                                        scope,
+                                        key,
+                                        name,
+                                        tokens,
+                                        false,
+                                    ),
                             })
                             slotKey = key
                             foundScope = scope
@@ -113,6 +119,7 @@ const extension: Extension = {
                             slotKey,
                             nameExtraction.name,
                             testResult.name,
+                            false,
                         )
 
                         const node = new SetVariable(

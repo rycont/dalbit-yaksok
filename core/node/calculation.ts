@@ -30,7 +30,7 @@ export class ValueWithParenthesis extends Evaluable<Evaluable> {
 
     override validate(): YaksokError[] {
         const errors = this.subnode.validate()
-        return errors
+        return errors.concat(this.parsingErrors)
     }
 }
 

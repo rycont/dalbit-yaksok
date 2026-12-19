@@ -95,6 +95,7 @@ export class BrokenBracketError extends YaksokError<{
         scope?: Scope
         node?: Node
         resource: { message: string }
+        tokens?: Token[]
     }) {
         super(props || {})
     }
