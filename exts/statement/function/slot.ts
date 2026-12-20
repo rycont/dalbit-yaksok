@@ -5,13 +5,25 @@ export const FUNCTION_SLOT_TYPE = Symbol('function')
 export interface FunctionSlot extends Slot {
     readonly type: typeof FUNCTION_SLOT_TYPE
     readonly name: string
+    readonly parameterScope: Scope
+    readonly parameters: readonly SlotKey[]
 }
 
-export function createFunctionSlot(name: string): FunctionSlot {
+export function createFunctionSlot(
+    name: string,
+    parameterScope: Scope,
+    parameters: readonly SlotKey[],
+): FunctionSlot {
     return {
         type: FUNCTION_SLOT_TYPE,
         name: name,
+        parameterScope,
+        parameters,
     }
+}
+
+export function isFunctionSlot(slot: Slot): slot is FunctionSlot {
+    return slot.type === FUNCTION_SLOT_TYPE
 }
 
 export const PARAMETER_SLOT_TYPE = Symbol('parameter')

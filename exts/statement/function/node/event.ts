@@ -49,10 +49,12 @@ export class SubscribeEvent implements StatementObject {
             await Promise.all(
                 this.args
                     .entries()
-                    .map(async ([key, value]): Promise<[SlotKey, ValueType]> => [
-                        key,
-                        await value.execute(runFrame),
-                    ]),
+                    .map(
+                        async ([key, value]): Promise<[SlotKey, ValueType]> => [
+                            key,
+                            await value.execute(runFrame),
+                        ],
+                    ),
             ),
         )
         argsWithBodySymbol.set(

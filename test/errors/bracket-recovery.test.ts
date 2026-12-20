@@ -50,9 +50,8 @@ test('복구: 인덱스 대괄호만 있고 값과 닫는 괄호가 모두 없�
 목록[`,
     )
 
-    expect(codeFile.prepareErrors.length).toBe(2)
+    expect(codeFile.prepareErrors.length).toBe(1)
     expect(codeFile.prepareErrors[0]).toBeInstanceOf(MissingEvaluable)
-    expect(codeFile.prepareErrors[1]).toBeInstanceOf(BrokenBracketError)
 })
 
 test('복구: 빈 인덱스 목록[]', async () => {

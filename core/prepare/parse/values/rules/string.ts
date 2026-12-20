@@ -1,9 +1,10 @@
 import {
-    Expression,
-    StringPartSequence,
-    StringStaticPart,
+    StringLiteral,
     t,
+    Token,
     TOKEN_TYPE,
+    UnexpectedCharError,
+    YaksokError,
 } from '@dalbit-yaksok/core'
 import { createParserMachine, p } from '../machine'
 import type { StartingTokenParser } from '../rule'
@@ -22,20 +23,29 @@ export const stringStarters: StartingTokenParser[] = [
     TOKEN_TYPE.SINGLE_QUOTE,
 ].map((tokenType): StartingTokenParser => {
     const parseString = createParserMachine('open', {
-        open: p.target('text', { record: true }),
+        open: p.target('text'),
         text: p.match([
-            { pattern: t.STATIC_STRING(), target: 'text', record: 'content' },
-            { pattern: t.OPENING_BRACKET('{'), target: 'interpolation' },
-            { pattern: t[tokenType](), target: 'close', record: true },
+            p.token({
+                pattern: t.STATIC_STRING(),
+                target: 'text',
+                record: 'content',
+            }),
+            p.token({
+                pattern: t.OPENING_BRACKET('{'),
+                target: 'interpolation',
+            }),
+            p.token({ pattern: t[tokenType](), target: 'close' }),
         ]),
         interpolation: p.match([
-            {
-                parse: 'evaluable',
+            p.value({
                 record: 'content',
                 terminate: [
-                    { pattern: t.CLOSING_BRACKET('}'), target: 'text' },
+                    p.token({
+                        pattern: t.CLOSING_BRACKET('}'),
+                        target: 'text',
+                    }),
                 ],
-            },
+            }),
         ]),
         close: p.terminate,
     })
@@ -43,38 +53,60 @@ export const stringStarters: StartingTokenParser[] = [
     return {
         tokenType,
         *parse(tokens, parse) {
-            const result = parseString(tokens, parse)
-            if (!result) {
-                return
-            }
-            const { records, consumed, rest } = result
-            const open = records['open-text']?.[0]
-            const close = records['text-close']?.[0]
-            if (open?.type !== 'token' || close?.type !== 'token') {
-                return
-            }
-            const parts = (records.content ?? []).map((part) => {
-                if (part.type === 'evaluable') {
-                    return part.evaluable
+            const candidates = parseString(tokens, parse)
+
+            for (const candidate of candidates) {
+                const open = candidate.records.get('open')?.[0]
+                const close = candidate.records.get('close')?.[0]
+
+                if (open?.type !== 'token' || close?.type !== 'token') {
+                    return
                 }
-                const token = part.token
-                const text = token.value.replace(
-                    /\\(.)/g,
-                    (_, char) => escapes[char] ?? `\\${char}`,
+
+                let validationErrors: YaksokError[] = []
+
+                const parts = (candidate.records.get('content') ?? []).map(
+                    (part) => {
+                        if (part.type === 'value') {
+                            return part.value
+                        }
+
+                        const token = part.value
+
+                        if (token.value.includes('\n')) {
+                            validationErrors = validationErrors.concat(
+                                new UnexpectedCharError({
+                                    resource: {
+                                        char: '줄바꿈',
+                                        parts: '문자열',
+                                    },
+                                    tokens: [token],
+                                }),
+                            )
+                        }
+
+                        const text = token.value.replace(
+                            /\\(.)/g,
+                            (_, char) => escapes[char] ?? `\\${char}`,
+                        )
+
+                        const newToken: Token = {
+                            position: token.position,
+                            type: token.type,
+                            value: text,
+                        }
+
+                        return newToken
+                    },
                 )
-                return new StringStaticPart(text, [token])
-            })
-            yield [
-                new StringPartSequence(
-                    [
-                        new Expression(open.token.value, [open.token]),
-                        ...parts,
-                        new Expression(close.token.value, [close.token]),
-                    ],
-                    consumed,
-                ),
-                rest,
-            ]
+
+                const instance = new StringLiteral(parts, candidate.consumed)
+
+                instance.parsingErrors =
+                    instance.parsingErrors.concat(validationErrors)
+
+                yield [instance, candidate.rest]
+            }
         },
     }
 })

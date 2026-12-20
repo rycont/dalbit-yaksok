@@ -28,7 +28,7 @@ export class FunctionObject extends ObjectValue implements RunnableObject {
         name: string | null,
         body: Block,
         declaredFrame: RunFrame,
-        parameterScope?: Scope,
+        parameterScope: Scope = body.scope,
         parameters: readonly SlotKey[] = [],
     ) {
         super()
@@ -38,9 +38,8 @@ export class FunctionObject extends ObjectValue implements RunnableObject {
             parameters,
             async run(args: Map<SlotKey, ValueType>): Promise<ValueType> {
                 try {
-                    const parameterFrame = parameterScope
-                        ? declaredFrame.createChild(parameterScope)
-                        : declaredFrame.createChild(body.scope)
+                    const parameterFrame =
+                        declaredFrame.createChild(parameterScope)
 
                     for (const [slotKey, value] of args) {
                         const slot = parameterScope?.slots.get(slotKey)

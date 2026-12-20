@@ -8,6 +8,7 @@ import {
     SlotKey,
     RunFrame,
 } from '@dalbit-yaksok/core'
+import { FunctionSlot } from '../slot'
 
 export class EventSubscriptionObject extends ObjectValue {
     public [Runnable]: RunnableCapability
@@ -15,12 +16,16 @@ export class EventSubscriptionObject extends ObjectValue {
     constructor(
         eventId: string,
         callbackSlotKey: SlotKey,
+        slotKey: SlotKey,
         declaredFrame: RunFrame,
     ) {
         super()
 
         this[Runnable] = {
             name: eventId,
+            parameterScope: declaredFrame.scope,
+            parameters: (declaredFrame.scope.slots.get(slotKey) as FunctionSlot)
+                .parameters,
             run(args): Promise<void> {
                 const session = declaredFrame.scope.session
 

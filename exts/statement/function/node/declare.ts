@@ -12,6 +12,7 @@ import {
 import { FFIObject } from '../value/ffi'
 import { FunctionObject } from '../value/function'
 import { EventSubscriptionObject } from '../value/event'
+import { isFunctionSlot } from '../slot'
 
 export class DeclareFunction implements StatementObject {
     get [Statement](): StatementCapability {
@@ -25,23 +26,27 @@ export class DeclareFunction implements StatementObject {
 
     constructor(
         public scope: Scope,
-        private slot: SlotKey,
+        private slotKey: SlotKey,
         private body: Block,
         public tokens: Token[],
-        private parameterScope: Scope,
-        private parameters: readonly SlotKey[],
     ) {}
 
     execute(runFrame: RunFrame) {
+        const slot = this.scope.slots.get(this.slotKey)
+
+        if (!slot || !isFunctionSlot(slot)) {
+            throw 'Invalid Runnable Slot'
+        }
+
         const runnable = new FunctionObject(
-            this.scope.slots.get(this.slot)!.name,
+            slot.name,
             this.body,
             runFrame,
-            this.parameterScope,
-            this.parameters,
+            slot.parameterScope,
+            slot.parameters,
         )
 
-        runFrame.set(this.slot, runnable)
+        runFrame.set(this.slotKey, runnable)
         return Promise.resolve()
     }
 
@@ -116,13 +121,12 @@ export class DeclareEvent implements StatementObject {
     ) {}
 
     execute(runFrame: RunFrame): Promise<void> {
-        // this.scope.events.set(this.eventId, this)
-
         runFrame.set(
             this.slotKey,
             new EventSubscriptionObject(
                 this.eventId,
                 this.callbackSlotKey,
+                this.slotKey,
                 runFrame,
             ),
         )

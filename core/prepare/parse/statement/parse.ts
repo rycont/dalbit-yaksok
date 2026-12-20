@@ -16,7 +16,10 @@ import {
     AmbiguousExpressionError,
     EvaluableObject,
     NonAtomicOperandError,
+    TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
+import { createMentionStarter } from '../values/rules/mention'
+import { mentionBlockRule } from './mention'
 
 export function parseStatement(lines: TokenLine[], scope: Scope): StatementObject[] {
     const parsed =
@@ -25,6 +28,9 @@ export function parseStatement(lines: TokenLine[], scope: Scope): StatementObjec
             .flatMap((ruleList) => ruleList.statement)
             .map((rdRule) => createStatement(rdRule, lines, scope))
             .find((p) => p !== null) ||
+        (lines[0]?.validTokens[0]?.type === TOKEN_TYPE.MENTION
+            ? createStatement(mentionBlockRule, lines, scope)
+            : null) ||
         createStatement(Evaluator.expressionFallback, lines, scope)!
 
     const newScope = parsed.scope || scope
@@ -106,7 +112,9 @@ function createStatement(
             let multiplePreferred = false
             let multipleFallback = false
 
-            for (const [node, leftTokens] of parseValue(builders, valueTokens)) {
+            for (const [node, leftTokens] of parseValue(builders, valueTokens, [
+                createMentionStarter(scope),
+            ])) {
                 if (leftTokens.length !== 0) {
                     continue
                 }
@@ -117,7 +125,9 @@ function createStatement(
                     multiplePreferred ||= preferred !== undefined
                     preferred ??= node
                 } else if (
-                    errors.every((error) => error instanceof NonAtomicOperandError)
+                    errors.every(
+                        (error) => error instanceof NonAtomicOperandError,
+                    )
                 ) {
                     multipleFallback ||= fallback !== undefined
                     fallback ??= node
@@ -125,7 +135,10 @@ function createStatement(
             }
 
             // Only reconsider selection when a candidate requests an alternative.
-            if (fallback && (preferred ? multiplePreferred : multipleFallback)) {
+            if (
+                fallback &&
+                (preferred ? multiplePreferred : multipleFallback)
+            ) {
                 const invalid = new IncompleteEvaluable([], valueTokens)
                 invalid.parsingErrors.push(
                     new AmbiguousExpressionError(scope, valueTokens),

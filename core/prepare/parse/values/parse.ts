@@ -17,15 +17,12 @@ import { emptyStarter } from './rules/empty'
 import { indexComposer } from './rules/index'
 import { listStarter } from './rules/list'
 import { numberStarter } from './rules/number'
-import {
-    keywordOperators,
-    operators,
-    prefixNotStarter,
-} from './rules/operator'
+import { keywordOperators, operators, prefixNotStarter } from './rules/operator'
 import { callComposer, parenthesisStarter } from './rules/parenthesis'
 import { stringStarters } from './rules/string'
 import { typeCastComposer } from './rules/typecast'
 import { typeOfComposer } from './rules/typeof'
+import { identifierStarter } from './rules/identifier'
 
 const starters: StartingTokenParser[] = [
     numberStarter,
@@ -35,6 +32,7 @@ const starters: StartingTokenParser[] = [
     listStarter,
     dictStarter,
     parenthesisStarter,
+    identifierStarter,
 ]
 const composers: ComposingTokenParser[] = [
     operators,
@@ -48,10 +46,12 @@ const composers: ComposingTokenParser[] = [
 export function* parseValue(
     builders: readonly BuilderPattern[],
     tokens: Token[],
+    extraStarters: readonly StartingTokenParser[] = [],
     stackedTries = new Map<SlotKey, Token>(),
     sequence?: ComposingTokenParser['sequence'],
 ): ValueParseResult {
     const firstToken = tokens[0]
+
     if (!firstToken) {
         return
     }
@@ -68,7 +68,12 @@ export function* parseValue(
                 const newTries = new Map(stackedTries)
                 newTries.set(slotKey, parsingTokens[0])
 
-                yield* parseValue(builders, parsingTokens, newTries)
+                yield* parseValue(
+                    builders,
+                    parsingTokens,
+                    extraStarters,
+                    newTries,
+                )
             },
         )
 
@@ -83,7 +88,7 @@ export function* parseValue(
         }
     }
 
-    for (const starter of starters) {
+    for (const starter of [...starters, ...extraStarters]) {
         if (starter.tokenType !== firstToken.type) {
             continue
         }
@@ -93,7 +98,7 @@ export function* parseValue(
         }
 
         const startingCandidates = starter.parse(tokens, (parsingTokens) =>
-            parseValue(builders, parsingTokens, stackedTries),
+            parseValue(builders, parsingTokens, extraStarters, stackedTries),
         )
 
         for (const candidate of startingCandidates) {
@@ -132,16 +137,14 @@ export function* parseValue(
                 continue
             }
 
-            const candidates = composer.parse(
-                parsed,
-                tokens,
-                (parsingTokens) =>
-                    parseValue(
-                        builders,
-                        parsingTokens,
-                        stackedTries,
-                        composer.sequence,
-                    ),
+            const candidates = composer.parse(parsed, tokens, (parsingTokens) =>
+                parseValue(
+                    builders,
+                    parsingTokens,
+                    extraStarters,
+                    stackedTries,
+                    composer.sequence,
+                ),
             )
 
             for (const candidate of candidates) {

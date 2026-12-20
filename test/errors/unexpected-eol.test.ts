@@ -12,6 +12,7 @@ test('문자열 내 줄바꿈', async () => {
     const [error] = codeFile.prepareErrors
 
     assert(error instanceof UnexpectedCharError)
+
     assert(error.resource.parts === '문자열')
     assert(error.resource.char === '줄바꿈')
 })

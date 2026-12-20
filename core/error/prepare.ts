@@ -23,7 +23,8 @@ export class NonAtomicOperandError extends YaksokError {
 export class AmbiguousExpressionError extends YaksokError {
     constructor(scope: Scope, tokens: Token[]) {
         super({ scope, tokens })
-        this.message = '이 식을 여러 방식으로 읽을 수 있어요. 괄호로 범위를 명확히 해 주세요.'
+        this.message =
+            '이 식을 여러 방식으로 읽을 수 있어요. 괄호로 범위를 명확히 해 주세요.'
     }
 }
 
@@ -79,8 +80,7 @@ interface UnexpectedCharErrorResource {
 export class UnexpectedCharError extends YaksokError<UnexpectedCharErrorResource> {
     constructor(props: {
         resource: UnexpectedCharErrorResource
-        scope: Scope
-        node: Node
+        tokens?: Token[]
     }) {
         super(props)
         this.message = `${bold(blue(props.resource.char))}는 ${props.resource.parts}에 사용할 수 없어요.`
@@ -94,6 +94,7 @@ export class BrokenBracketError extends YaksokError<{
         scope?: Scope
         node?: Node
         resource: { message: string }
+        tokens?: Token[]
     }) {
         super(props || {})
     }
@@ -233,6 +234,6 @@ export class MissingEvaluable extends YaksokError {
     }
 
     override get message() {
-        return `${this.part} 비어있어요.${this.assist}`
+        return `${this.part} 비어있어요. ${this.assist}`
     }
 }
