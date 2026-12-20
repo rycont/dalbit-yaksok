@@ -1,14 +1,15 @@
 import {
-    CannotParseError,
-    MissingEvaluable,
-    NotDefinedIdentifierError,
-    ReferenceSlot,
-    RunFrame,
     Scope,
-    SlotKey,
     ValueType,
     YaksokError,
     type Token,
+    RunFrame,
+    SlotKey,
+    NotDefinedIdentifierError,
+    CannotParseError,
+    ReferenceSlot,
+    MissingEvaluable,
+    ConstantReference,
 } from '@dalbit-yaksok/core'
 
 export type SubnodeScheme =
@@ -100,7 +101,7 @@ export class IncompleteEvaluable extends Node implements EvaluableObject {
     }
 
     override validate() {
-        if (this.parsingErrors.length > 0) {
+        if (0 < this.parsingErrors.length) {
             return this.parsingErrors
         }
         return this.subnode
@@ -141,6 +142,7 @@ export class EmptyEvaluable extends Node implements EvaluableObject {
 
 export class Identifier extends Node implements EvaluableObject {
     static override friendlyName = '식별자'
+
     public [ReferenceSlot]!: SlotKey | null
 
     constructor(
@@ -148,12 +150,22 @@ export class Identifier extends Node implements EvaluableObject {
         slotKey: SlotKey | null,
         public override value: string,
         public override tokens: Token[],
+        private readonly isFinalized: boolean,
     ) {
         super()
         this[ReferenceSlot] = slotKey
     }
 
-    toPrint(): string {
+    get [ConstantReference]() {
+        return this.isFinalized
+            ? {
+                  slotKey: this[ReferenceSlot],
+                  scope: this.scope,
+              }
+            : null
+    }
+
+    override toPrint(): string {
         return this.value
     }
 
@@ -213,7 +225,7 @@ export class Operator extends Node implements OperatorNode {
         }
     }
 
-    toPrint(): string {
+    override toPrint(): string {
         return this.value
     }
 
@@ -252,7 +264,7 @@ export class Expression<
         super()
     }
 
-    toPrint(): string {
+    override toPrint(): string {
         return this.value
     }
 

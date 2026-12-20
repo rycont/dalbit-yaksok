@@ -1,24 +1,20 @@
 import {
     BooleanValue,
-    BrokenBracketError,
     Evaluable,
     EvaluableCapability,
     EvaluableObject,
-    Expression,
     FormulaStackUnderflowError,
     InvalidFormulaError,
     Node,
     NonAtomicOperandError,
-    isEvaluable,
     NotBooleanTypeError,
     Operator,
     RunFrame,
     Token,
     ValueType,
     YaksokError,
+    isEvaluable,
 } from '@dalbit-yaksok/core'
-import { blue } from '../util/terminal.ts'
-// import { FunctionInvoke } from '@dalbit-yaksok/statement-function'
 
 export class ValueWithParenthesis extends Node implements EvaluableObject {
     public subnode: EvaluableObject
@@ -33,7 +29,6 @@ export class ValueWithParenthesis extends Node implements EvaluableObject {
 
     constructor(
         value: EvaluableObject,
-        public closingParenthesis: Expression | null,
         public override tokens: Token[],
     ) {
         super()
@@ -47,20 +42,7 @@ export class ValueWithParenthesis extends Node implements EvaluableObject {
 
     override validate(): YaksokError[] {
         const errors = this.subnode.validate()
-
-        const bracketErrors = this.closingParenthesis
-            ? []
-            : [
-                  new BrokenBracketError({
-                      resource: {
-                          message: `괄호로 묶은 값에는 닫는 괄호가 필요해요. ${blue(')')}로 괄호를 닫아주세요.`,
-                      },
-                      node: this,
-                      scope: this.scope,
-                  }),
-              ]
-
-        return errors.concat(bracketErrors)
+        return errors.concat(this.parsingErrors)
     }
 }
 
