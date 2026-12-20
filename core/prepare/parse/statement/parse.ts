@@ -21,7 +21,10 @@ import {
 import { createMentionStarter } from '../values/rules/mention'
 import { mentionBlockRule } from './mention'
 
-export function parseStatement(lines: TokenLine[], scope: Scope): StatementObject[] {
+export function parseStatement(
+    lines: TokenLine[],
+    scope: Scope,
+): StatementObject[] {
     const parsed =
         scope
             .getRuleListStack()

@@ -43,7 +43,7 @@ export class YaksokError<T = unknown> extends Error {
         node?: Node
         scope?: Scope
         position?: Position
-        resource: T
+        resource?: T
         tokens?: Token[]
         statement?: StatementObject
     }) {

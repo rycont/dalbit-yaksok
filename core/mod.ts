@@ -19,7 +19,12 @@ export * from './value/tuple.ts'
 
 export * from './node/base.ts'
 export * from './statement/index.ts'
-export * from './extension/extension.ts'
+export {
+    CapabilityType,
+    type Extension,
+    type FFICapability,
+    type FileCapability,
+} from './extension/extension.ts'
 export * from './prepare/tokenize/token.ts'
 export * from './statement/evaluator.ts'
 export * from './session/session.ts'

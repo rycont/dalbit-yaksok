@@ -27,7 +27,7 @@ export class NumberLiteral extends Node implements EvaluableObject {
         super()
     }
 
-    execute(runFrame: RunFrame): Promise<NumberValue> {
+    execute(_runFrame: RunFrame): Promise<NumberValue> {
         return Promise.resolve(new NumberValue(this.content))
     }
 
@@ -59,7 +59,7 @@ export class BooleanLiteral extends Node implements EvaluableObject {
         super()
     }
 
-    execute(runFrame: RunFrame): Promise<BooleanValue> {
+    execute(_runFrame: RunFrame): Promise<BooleanValue> {
         return Promise.resolve(new BooleanValue(this.content))
     }
 
@@ -89,7 +89,7 @@ export class EmptyLiteral extends Node implements EvaluableObject {
         return EmptyLiteral.friendlyName
     }
 
-    execute(runFrame: RunFrame): Promise<EmptyValue> {
+    execute(_runFrame: RunFrame): Promise<EmptyValue> {
         return Promise.resolve(new EmptyValue())
     }
 
