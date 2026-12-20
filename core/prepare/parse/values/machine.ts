@@ -1,174 +1,278 @@
-import type { EvaluableObject, Token } from '@dalbit-yaksok/core'
-import type { ChainShapeBase, Matcher } from '@dalbit-yaksok/pattern'
-import { initialTransition, setup, transition } from 'xstate'
-import type { NestedValueParser } from './rule'
+import { ChainShapeBase, Matcher } from '@dalbit-yaksok/pattern'
+import { Token } from '../../tokenize/token'
+import { NestedValueParser, ValueParseResult } from './rule'
+import { EvaluableObject, YaksokError } from '../../../mod'
 
-type TokenEdge = {
-    pattern?: Matcher<ChainShapeBase>
-    target: string
-    record?: true | string
+const TERMINATE = Symbol('terminate')
+
+type StageRef = Stage | typeof TERMINATE
+type Machine = Record<string, StageRef>
+
+interface ValueRecord {
+    key: string
+    value: EvaluableObject
+    type: 'value'
 }
 
-type Rule =
-    | TokenEdge
-    | {
-          parse: 'evaluable'
-          record?: true | string
-          terminate: readonly TokenEdge[]
-      }
-type States = Record<string, readonly Rule[] | null>
-
-type ReadEvent = {
-    type: 'READ'
-    token: Token
-    rest: Token[]
-    value?: EvaluableObject
+interface TokenRecord {
+    key: string
+    value: Token
+    type: 'token'
 }
 
-type Entry =
-    | { type: 'token'; token: Token }
-    | { type: 'evaluable'; evaluable: EvaluableObject }
+interface Movement {
+    errors: YaksokError[]
+    stageKey?: string
+    nextStage: StageRef
+    tokens: Token[]
+    record?: ValueRecord | TokenRecord
+}
 
-type Records = Record<string, Entry[]>
-
-const parser = setup({
-    types: {} as {
-        input: Token[]
-        context: { rest: Token[]; records: Records }
-        events: ReadEvent
-    },
-})
+interface Stage {
+    recordGroup?: string
+    isFallback?: boolean
+    run: (props: {
+        records: (ValueRecord | TokenRecord)[]
+        context: {
+            parse(): ValueParseResult
+        }
+        move: (props: {
+            stage: string | StageRef
+            tokens: Token[]
+            errors?: YaksokError[]
+            recordGroup?: string | false
+            recordValue?: EvaluableObject
+        }) => Movement
+        tokens: Token[]
+    }) => Generator<Movement>
+}
 
 export const p = {
-    target: (
-        target: string,
-        options?: { record?: true | string },
-    ): readonly Rule[] => [{ target, ...options }],
-    match: (rules: readonly Rule[]) => rules,
-    terminate: null,
+    target(
+        next: string,
+        config: {
+            record?: string
+        } = {},
+    ): Stage {
+        return {
+            run: function* ({ move, tokens }) {
+                yield move({
+                    stage: next,
+                    tokens: tokens.slice(1),
+                    recordGroup: config.record,
+                })
+            },
+        }
+    },
+    token(props: {
+        pattern: Matcher<ChainShapeBase>
+        target: string
+        record?: string
+    }): Stage {
+        return {
+            run: function* ({ move, tokens }) {
+                if (tokens.length === 0) {
+                    return
+                }
+
+                const test = props.pattern.func(props.pattern.id, tokens[0])
+
+                if (!test) {
+                    return
+                }
+
+                yield move({
+                    stage: props.target,
+                    tokens: tokens.slice(1),
+                    recordGroup: props.record ?? props.target,
+                })
+            },
+        }
+    },
+    fallback(
+        failure: (record: (ValueRecord | TokenRecord)[]) => YaksokError,
+    ): Stage {
+        return {
+            isFallback: true,
+            run: function* ({ records, move }) {
+                const errorInstance = failure(records)
+
+                yield move({
+                    stage: TERMINATE,
+                    tokens: [],
+                    errors: [errorInstance],
+                })
+            },
+        }
+    },
+    value(props: { record: string; terminate: Stage[] }): Stage {
+        return {
+            run: function* ({ context, move }) {
+                for (const [node, rest] of context.parse()) {
+                    for (const pattern of props.terminate) {
+                        yield move({
+                            stage: pattern,
+                            tokens: rest,
+                            recordValue: node,
+                            recordGroup: props.record,
+                        })
+                    }
+                }
+            },
+        }
+    },
+    match(matchPatterns: Stage[]): Stage {
+        return {
+            run: function* ({ move, tokens }) {
+                for (const pattern of matchPatterns) {
+                    yield move({
+                        stage: pattern,
+                        tokens,
+                        recordGroup: false,
+                    })
+                }
+            },
+        }
+    },
+    terminate: TERMINATE as StageRef,
 }
 
-export function createParserMachine(initial: string, states: States) {
-    const stateEntries = Object.entries(states).map(([name, rules]) => [
-        name,
-        rules === null
-            ? { type: 'final' as const }
-            : {
-                  on: {
-                      READ: rules.flatMap((rule) =>
-                          'parse' in rule
-                              ? rule.terminate.map((edge) =>
-                                    readEdge(name, edge, true, rule.record),
-                                )
-                              : [readEdge(name, rule, false)],
-                      ),
-                  },
-              },
-    ])
+function* visit(
+    machine: Machine,
+    stageName: string | undefined,
+    stage: StageRef,
+    tokens: Token[],
+    records: (ValueRecord | TokenRecord)[],
+    parse: NestedValueParser,
+): Generator<{
+    records: (ValueRecord | TokenRecord)[]
+    rest: Token[]
+    errors: YaksokError[]
+}> {
+    if (stage === TERMINATE) {
+        yield {
+            records: [],
+            rest: tokens,
+            errors: [],
+        }
+        return
+    }
 
-    const machine = parser.createMachine({
-        context: ({ input }) => ({ rest: input, records: {} }),
-        initial,
-        states: Object.fromEntries(stateEntries),
+    const movements = stage.run({
+        records,
+        context: {
+            parse() {
+                return parse(tokens)
+            },
+        },
+        tokens: tokens,
+        move(props) {
+            const stageKey =
+                typeof props.stage === 'string' ? props.stage : undefined
+
+            const nextStage = stageKey
+                ? machine[stageKey]
+                : (props.stage as Stage)
+
+            const recordKey = props.recordGroup ?? stageName
+
+            const record = recordKey
+                ? props.recordValue
+                    ? ({
+                          key: recordKey,
+                          value: props.recordValue,
+                          type: 'value',
+                      } satisfies ValueRecord)
+                    : ({
+                          key: recordKey,
+                          value: tokens[0],
+                          type: 'token',
+                      } satisfies TokenRecord)
+                : undefined
+
+            return {
+                stageKey,
+                nextStage,
+                tokens: props.tokens,
+                record,
+                errors: props.errors || [],
+            }
+        },
     })
 
-    return (tokens: Token[], parse: NestedValueParser) =>
-        runParserMachine(machine, tokens, parse)
+    let hasYielded = false
+
+    for (const movement of movements) {
+        const nextStage = movement.nextStage
+
+        const isFallback = typeof nextStage !== 'symbol' && nextStage.isFallback
+        if (hasYielded && isFallback) {
+            continue
+        }
+
+        const visitPaths = visit(
+            machine,
+            movement.stageKey,
+            nextStage,
+            movement.tokens,
+            movement.record ? records.concat(movement.record) : records,
+            parse,
+        )
+
+        for (const visitPath of visitPaths) {
+            yield {
+                records: movement.record
+                    ? visitPath.records.concat(movement.record)
+                    : visitPath.records,
+                rest: visitPath.rest,
+                errors: visitPath.errors.concat(movement.errors),
+            }
+
+            hasYielded = true
+        }
+    }
 }
 
-function runParserMachine(
-    machine: ReturnType<typeof parser.createMachine>,
-    tokens: Token[],
-    parse: NestedValueParser,
-): { records: Records; consumed: Token[]; rest: Token[] } | undefined {
-    let [state] = initialTransition(machine, tokens)
+export function createParserMachine(initialStage: string, machine: Machine) {
+    return function* (tokens: Token[], parse: NestedValueParser) {
+        const visitPaths = visit(
+            machine,
+            initialStage,
+            machine[initialStage],
+            tokens,
+            [],
+            parse,
+        )
 
-    while (state.status !== 'done') {
-        const { rest } = state.context
-        const token = rest[0]
-        if (!token) {
-            return
-        }
+        for (const path of visitPaths) {
+            const recordMap = new Map<string, (ValueRecord | TokenRecord)[]>()
 
-        const readToken: ReadEvent = {
-            type: 'READ',
-            token,
-            rest: rest.slice(1),
-        }
-        let [next] = transition(machine, state, readToken)
-        if (next.context.rest === rest) {
-            for (const [value, leftTokens] of parse(rest)) {
-                const delimiter = leftTokens[0]
-                if (!delimiter) {
-                    continue
+            for (let i = path.records.length - 1; i >= 0; i--) {
+                const record = path.records[i]
+                const group = recordMap.get(record.key)
+
+                if (group) {
+                    group.push(record)
+                } else {
+                    recordMap.set(record.key, [record])
                 }
-                const readValue: ReadEvent = {
-                    type: 'READ',
-                    token: delimiter,
-                    rest: leftTokens.slice(1),
-                    value,
+            }
+
+            if (path.rest.length === 0) {
+                yield {
+                    rest: path.rest,
+                    records: recordMap,
+                    consumed: tokens,
+                    errors: path.errors,
                 }
-                const [candidate] = transition(machine, state, readValue)
-                if (candidate.context.rest !== rest) {
-                    next = candidate
-                    break
+            } else {
+                yield {
+                    errors: path.errors,
+                    rest: path.rest,
+                    records: recordMap,
+                    consumed: tokens.slice(0, tokens.indexOf(path.rest[0])),
                 }
             }
         }
-        if (next.context.rest === rest) {
-            return
-        }
-        state = next
-    }
-
-    const { records, rest } = state.context
-    return {
-        records,
-        consumed: tokens.slice(0, tokens.length - rest.length),
-        rest,
-    }
-}
-
-function readEdge(
-    source: string,
-    { pattern, target, record }: TokenEdge,
-    needsValue: boolean,
-    recordValue?: true | string,
-) {
-    const transitionKey = `${source}-${target}`
-    const tokenKey = record === true ? transitionKey : record
-    const valueKey = recordValue === true ? transitionKey : recordValue
-
-    return {
-        target,
-        guard: ({ event }: { event: ReadEvent }) =>
-            (event.value !== undefined) === needsValue &&
-            (!pattern || pattern.func(pattern.id, event.token) !== false),
-        actions: parser.assign({
-            rest: ({ event }) => event.rest,
-            records: ({ context, event }) => {
-                let records = context.records
-                if (valueKey !== undefined && event.value) {
-                    records = appendRecord(records, valueKey, {
-                        type: 'evaluable',
-                        evaluable: event.value,
-                    })
-                }
-                if (tokenKey !== undefined) {
-                    records = appendRecord(records, tokenKey, {
-                        type: 'token',
-                        token: event.token,
-                    })
-                }
-                return records
-            },
-        }),
-    }
-}
-
-function appendRecord(records: Records, key: string, entry: Entry) {
-    return {
-        ...records,
-        [key]: [...(Object.hasOwn(records, key) ? records[key] : []), entry],
     }
 }
