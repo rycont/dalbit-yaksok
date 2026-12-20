@@ -9,7 +9,7 @@ import {
     TokenLine,
     FactoryParsers,
     SlotKey,
-    EvaluableObject,
+    Evaluable,
     EmptyLiteral,
     SlotPattern,
     UnexpectedArgumentError,
@@ -104,7 +104,7 @@ function parseBlockParameterTokens(
     parameterSlots: Map<ParameterElement, SlotKey>,
 ): {
     parsingErrors: YaksokError[]
-    parameters: Map<SlotKey, EvaluableObject>
+    parameters: Map<SlotKey, Evaluable>
 } {
     const boundaries = new Set<Token>()
     const tokens = tokenLines.flatMap(({ validTokens }, index) => {
@@ -129,7 +129,7 @@ function parseBlockParameterTokens(
         }
     })
 
-    const parameters = new Map<SlotKey, EvaluableObject>()
+    const parameters = new Map<SlotKey, Evaluable>()
 
     for (const candidate of candidates) {
         const nameToSlotKey = new Map(
