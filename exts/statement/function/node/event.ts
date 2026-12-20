@@ -1,10 +1,12 @@
 import {
     Block,
-    Evaluable,
+    EvaluableObject,
     Token,
     YaksokError,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     RunFrame,
     ReferenceSlot,
     SlotKey,
@@ -14,7 +16,12 @@ import {
 } from '@dalbit-yaksok/core'
 import { FunctionObject } from '../value/function'
 
-export class SubscribeEvent implements Statement {
+export class SubscribeEvent implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '이벤트 구독하기'
     public parsingErrors: YaksokError[] = []
 
@@ -25,7 +32,7 @@ export class SubscribeEvent implements Statement {
         referenceSlot: SlotKey,
         private callbackSlotKey: SlotKey,
         private readonly body: Block,
-        private readonly args: Map<SlotKey, Evaluable>,
+        private readonly args: Map<SlotKey, EvaluableObject>,
         public readonly tokens: Token[],
     ) {
         this[ReferenceSlot] = referenceSlot

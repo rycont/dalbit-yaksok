@@ -2,7 +2,7 @@ import {
     blue,
     bold,
     dim,
-    Evaluable,
+    EvaluableObject,
     evaluableToText,
     ListValue,
     Node,
@@ -167,7 +167,7 @@ export class TargetIsNotIndexedValueError extends YaksokError {
     constructor(props: {
         tokens: Token[]
         resource: {
-            target: Evaluable
+            target: EvaluableObject
         }
     }) {
         super(props)

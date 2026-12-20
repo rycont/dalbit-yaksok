@@ -1,17 +1,26 @@
 import {
     Evaluable,
+    EvaluableCapability,
+    EvaluableObject,
     IndexedValue,
+    Node,
+    RunFrame,
     Token,
     ValueType,
     YaksokError,
-    RunFrame,
 } from '@dalbit-yaksok/core'
 
-export class DictLiteral extends Evaluable {
+export class DictLiteral extends Node implements EvaluableObject {
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '사전'
 
     constructor(
-        private entries: Map<string | number, Evaluable>,
+        private entries: Map<string | number, EvaluableObject>,
         public override tokens: Token[] = [],
     ) {
         super()
@@ -26,7 +35,7 @@ export class DictLiteral extends Evaluable {
         return errors.concat(this.parsingErrors)
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
+    async execute(runFrame: RunFrame): Promise<ValueType> {
         const evaluatedEntries = new Map(
             await Promise.all(
                 this.entries

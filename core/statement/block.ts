@@ -2,19 +2,27 @@ import {
     YaksokError,
     Scope,
     AbortedSessionSignal,
-    type Statement,
+    Statement,
+    executeStatement,
+    type StatementCapability,
+    type StatementObject,
     type Token,
     RunFrame,
 } from '@dalbit-yaksok/core'
 
-export class Block implements Statement {
+export class Block implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '코드 덩어리'
 
     public parsingErrors: YaksokError[] = []
 
     constructor(
         public scope: Scope,
-        public statements: Statement[],
+        public statements: StatementObject[],
         public tokens: Token[],
     ) {}
 
@@ -25,7 +33,7 @@ export class Block implements Statement {
                 scope: this.scope,
             })
 
-            await child.execute(runFrame)
+            await executeStatement(child, runFrame)
         }
     }
 

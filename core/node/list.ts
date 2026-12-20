@@ -1,28 +1,29 @@
 import {
     Evaluable,
+    EvaluableCapability,
+    EvaluableObject,
     IndexedValue,
     ListIndexMustBeGreaterOrEqualThan0Error,
     ListValue,
     Node,
     NotProperIndexKeyType,
     NumberValue,
+    RunFrame,
     StringIndexOutOfRangeError,
     StringValue,
-    SubnodeScheme,
     TargetIsNotIndexedValueError,
     Token,
     TupleNotMutableError,
     TupleValue,
     ValueType,
     YaksokError,
-    RunFrame,
 } from '@dalbit-yaksok/core'
 
 export class Sequence extends Node {
     static override friendlyName = '나열된 값'
 
     constructor(
-        public items: Evaluable[],
+        public items: EvaluableObject[],
         public override tokens: Token[],
     ) {
         super()
@@ -33,18 +34,26 @@ export class Sequence extends Node {
     }
 }
 
-export class ListLiteral extends Evaluable<Evaluable[]> {
+export class ListLiteral extends Node implements EvaluableObject {
+    public subnode: EvaluableObject[]
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '목록'
 
     constructor(
-        items: Evaluable[],
+        items: EvaluableObject[],
         public override tokens: Token[],
     ) {
         super()
         this.subnode = items
     }
 
-    override async execute(runFrame: RunFrame): Promise<ListValue> {
+    async execute(runFrame: RunFrame): Promise<ListValue> {
         const evaluatedItems = await Promise.all(
             this.subnode.map((item) => item.execute(runFrame)),
         )
@@ -62,18 +71,26 @@ export class ListLiteral extends Evaluable<Evaluable[]> {
     }
 }
 
-export class TupleLiteral extends Evaluable<Evaluable[]> {
+export class TupleLiteral extends Node implements EvaluableObject {
+    public subnode: EvaluableObject[]
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '튜플'
 
     constructor(
-        subnode: Evaluable[],
+        subnode: EvaluableObject[],
         public override tokens: Token[],
     ) {
         super()
         this.subnode = subnode
     }
 
-    override async execute(runFrame: RunFrame): Promise<TupleValue> {
+    async execute(runFrame: RunFrame): Promise<TupleValue> {
         const evaluatedItems = await Promise.all(
             this.subnode.map((item) => item.execute(runFrame)),
         )
@@ -91,18 +108,24 @@ export class TupleLiteral extends Evaluable<Evaluable[]> {
     }
 }
 
-export class IndexFetch extends Evaluable {
+export class IndexFetch extends Node implements EvaluableObject {
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '사전에서 값 가져오기'
 
     constructor(
-        public list: Evaluable<SubnodeScheme>,
-        public index: Evaluable<SubnodeScheme>,
+        public list: EvaluableObject,
+        public index: EvaluableObject,
         public override tokens: Token[],
     ) {
         super()
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
+    async execute(runFrame: RunFrame): Promise<ValueType> {
         const list = await this.list.execute(runFrame)
         const index = await this.index.execute(runFrame)
 

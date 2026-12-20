@@ -5,13 +5,20 @@ import {
     RunFrame,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     YaksokError,
 } from '@dalbit-yaksok/core'
 import { ContinueSignal } from '../continue/signal'
 import { BreakSignal } from '../break/signal'
 
-export class UnconditionedLoop implements Statement {
+export class UnconditionedLoop implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     public parsingErrors: YaksokError[] = []
 
     static friendlyName = '반복'

@@ -1,20 +1,27 @@
 import {
     Block,
-    Evaluable,
-    isTruthy,
+    EvaluableObject,
     RunFrame,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     YaksokError,
+    isTruthy,
 } from '@dalbit-yaksok/core'
 
 export interface Case {
-    condition: Evaluable | null
+    condition: EvaluableObject | null
     body: Block
 }
 
-export class IfStatement implements Statement {
+export class IfStatement implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     public parsingErrors: YaksokError[] = []
     static friendlyName = '조건문(만약)'
 
@@ -35,7 +42,7 @@ export class IfStatement implements Statement {
     }
 
     async shouldRun(
-        condition: Evaluable | null,
+        condition: EvaluableObject | null,
         runFrame: RunFrame,
     ): Promise<boolean> {
         if (condition === null) {

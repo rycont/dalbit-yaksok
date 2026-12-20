@@ -1,25 +1,32 @@
 import {
     Block,
-    Evaluable,
+    EvaluableObject,
     LoopCountIsNotNumberError,
     NumberValue,
-    onRunChild,
     RunFrame,
     Scope,
     Statement,
+    StatementCapability,
+    StatementObject,
     Token,
     YaksokError,
+    onRunChild,
 } from '@dalbit-yaksok/core'
 import { ContinueSignal } from '../continue/signal'
 import { BreakSignal } from '../break/signal'
 
-export class CountLoop implements Statement {
+export class CountLoop implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     static friendlyName = '횟수 반복'
     public parsingErrors: YaksokError[] = []
 
     constructor(
         public scope: Scope,
-        private count: Evaluable,
+        private count: EvaluableObject,
         private body: Block,
         public tokens: Token[],
     ) {}

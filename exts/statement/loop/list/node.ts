@@ -1,29 +1,36 @@
 import {
     Block,
-    Evaluable,
+    EvaluableObject,
     IndexedValue,
     NotEnumerableValueForListLoopError,
-    onRunChild,
     RunFrame,
     Scope,
     SlotKey,
     Statement,
+    StatementCapability,
+    StatementObject,
     StringValue,
     Token,
     ValueType,
     YaksokError,
+    onRunChild,
 } from '@dalbit-yaksok/core'
 import { ContinueSignal } from '../continue/signal'
 import { BreakSignal } from '../break/signal'
 
-export class ListLoop implements Statement {
+export class ListLoop implements StatementObject {
+    get [Statement](): StatementCapability {
+        return {
+            execute: async (runFrame) => this.execute(runFrame),
+        }
+    }
     public parsingErrors: YaksokError[] = []
 
     static friendlyName = '목록 반복'
 
     constructor(
         public scope: Scope,
-        public list: Evaluable,
+        public list: EvaluableObject,
         public indicator: SlotKey,
         public body: Block,
         public tokens: Token[],

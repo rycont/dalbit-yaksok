@@ -3,9 +3,10 @@ import {
     executeMention,
     isMentionable,
     Mentionable,
+    Statement,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
-import type { RDRule } from '@dalbit-yaksok/core'
+import type { RDRule, RunFrame } from '@dalbit-yaksok/core'
 
 export const mentionBlockRule: RDRule = {
     name: '멘션 블록 호출',
@@ -43,6 +44,14 @@ export const mentionBlockRule: RDRule = {
 
             const { instance } = result
             const tokens = [mention, ...instance.tokens]
+            const execute = (runFrame: RunFrame) =>
+                executeMention(
+                    instance,
+                    runFrame,
+                    frame,
+                    mention.value.slice(1),
+                    tokens,
+                )
             return {
                 ...result,
                 consumed: createLineFetcher(
@@ -50,18 +59,12 @@ export const mentionBlockRule: RDRule = {
                     result.consumed.currentIndex,
                 ),
                 instance: {
+                    [Statement]: { execute },
                     scope: instance.scope,
                     tokens,
                     parsingErrors: instance.parsingErrors,
                     validate: () => instance.validate(),
-                    execute: (runFrame) =>
-                        executeMention(
-                            instance,
-                            runFrame,
-                            frame,
-                            mention.value.slice(1),
-                            tokens,
-                        ),
+                    execute,
                 },
             }
         }

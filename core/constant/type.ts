@@ -1,8 +1,8 @@
 import type {
     Token,
-    Statement,
+    StatementObject,
     LineFetcher,
-    Evaluable,
+    EvaluableObject,
     Scope,
     Block,
 } from '@dalbit-yaksok/core'
@@ -17,7 +17,7 @@ export interface TokenLine {
 
 export interface FactoryParsers {
     statement: (lines: TokenLine[], scope?: Scope) => Block
-    value: (tokens: Token[]) => Evaluable
+    value: (tokens: Token[]) => EvaluableObject
 }
 
 export type RDFactory = (
@@ -35,7 +35,7 @@ export interface RDRule {
 export const UserDefinedRDRule = Symbol('UserDefinedRDRule')
 
 export interface FactoryResult {
-    instance: Statement
+    instance: StatementObject
     consumed: LineFetcher
     scope?: Scope
 }

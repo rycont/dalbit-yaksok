@@ -1,7 +1,7 @@
 import { ChainShapeBase, Matcher } from '@dalbit-yaksok/pattern'
 import { Token } from '../../tokenize/token'
 import { NestedValueParser, ValueParseResult } from './rule'
-import { Evaluable, YaksokError } from '../../../mod'
+import { EvaluableObject, YaksokError } from '../../../mod'
 
 const TERMINATE = Symbol('terminate')
 
@@ -10,7 +10,7 @@ type Machine = Record<string, StageRef>
 
 interface ValueRecord {
     key: string
-    value: Evaluable
+    value: EvaluableObject
     type: 'value'
 }
 
@@ -41,7 +41,7 @@ interface Stage {
             tokens: Token[]
             errors?: YaksokError[]
             recordGroup?: string | false
-            recordValue?: Evaluable
+            recordValue?: EvaluableObject
         }) => Movement
         tokens: Token[]
     }) => Generator<Movement>

@@ -1,13 +1,16 @@
 import {
     BooleanValue,
     Evaluable,
+    EvaluableCapability,
+    EvaluableObject,
     InvalidTypeCastError,
+    Node,
     NumberValue,
+    RunFrame,
     StringValue,
     Token,
     ValueType,
     YaksokError,
-    RunFrame,
 } from '@dalbit-yaksok/core'
 
 export type TypeCastTarget = '숫자' | '문자열' | '참거짓'
@@ -15,11 +18,18 @@ export type TypeCastTarget = '숫자' | '문자열' | '참거짓'
 const TRUTHY_STRINGS = new Set(['참', 'true', '맞음'])
 const FALSY_STRINGS = new Set(['거짓', 'false', '아님'])
 
-export class TypeCast extends Evaluable<Evaluable> {
+export class TypeCast extends Node implements EvaluableObject {
+    public subnode: EvaluableObject
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '형변환'
 
     constructor(
-        value: Evaluable,
+        value: EvaluableObject,
         public targetType: TypeCastTarget,
         public override tokens: Token[],
     ) {
@@ -27,7 +37,7 @@ export class TypeCast extends Evaluable<Evaluable> {
         this.subnode = value
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
+    async execute(runFrame: RunFrame): Promise<ValueType> {
         const evaluated = await this.subnode.execute(runFrame)
 
         switch (this.targetType) {
