@@ -52,7 +52,7 @@ export class SubscribeEvent implements Statement {
         )
         argsWithBodySymbol.set(
             this.callbackSlotKey,
-            new FunctionObject(null, this.body, runFrame, runFrame.scope),
+            new FunctionObject(null, this.body, runFrame),
         )
 
         void event[Runnable].run(argsWithBodySymbol)
