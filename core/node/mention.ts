@@ -1,21 +1,28 @@
 import {
+    ConstantReference,
     ErrorInModuleError,
-    hasReferenceSlot,
+    Node,
     ReferenceSlot,
     RunFrame,
     StandaloneExpression,
-    isStandaloneExpression,
     Token,
     YaksokError,
-    ConstantReference,
+    hasReferenceSlot,
     isConstantReference,
+    isStandaloneExpression,
 } from '@dalbit-yaksok/core'
-import { Evaluable } from './base'
+import { Evaluable, EvaluableCapability, EvaluableObject } from './base'
 
-export class Mention extends Evaluable {
+export class Mention extends Node implements EvaluableObject {
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     constructor(
         private fileName: string,
-        private instance: Evaluable,
+        private instance: EvaluableObject,
         private moduleFrame: RunFrame,
         public override tokens: Token[],
     ) {
@@ -41,7 +48,7 @@ export class Mention extends Evaluable {
         return this.instance.isNonAtomicOperand
     }
 
-    override async execute(runFrame: RunFrame) {
+    async execute(runFrame: RunFrame) {
         return executeMention(
             this.instance,
             runFrame,

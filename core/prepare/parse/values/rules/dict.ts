@@ -2,7 +2,7 @@ import {
     blue,
     BrokenBracketError,
     DictLiteral,
-    Evaluable,
+    EvaluableObject,
     t,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
@@ -65,7 +65,7 @@ export const dictStarter: StartingTokenParser = {
 
         for (const candidate of candidates) {
             const entries = candidate.records.get('entries') ?? []
-            const pairs = new Map<string | number, Evaluable>()
+            const pairs = new Map<string | number, EvaluableObject>()
 
             for (let i = 0; i < entries.length; i += 2) {
                 const key = entries[i]
