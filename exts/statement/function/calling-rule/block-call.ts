@@ -4,13 +4,13 @@ import {
     parseValue,
 } from '@dalbit-yaksok/core'
 import type {
-    EvaluableObject,
+    Evaluable,
     FactoryParsers,
     RDRule,
     Scope,
     SlotKey,
     SlotPattern,
-    StatementObject,
+    Statement,
     TokenLine,
 } from '@dalbit-yaksok/core'
 
@@ -18,12 +18,12 @@ export function createBlockCallRule(
     name: string,
     pattern: SlotPattern,
     build: (
-        args: Map<SlotKey, EvaluableObject>,
+        args: Map<SlotKey, Evaluable>,
         head: TokenLine,
         body: TokenLine[],
         parse: FactoryParsers,
         scope: Scope,
-    ) => StatementObject,
+    ) => Statement,
 ): RDRule & { [UserDefinedRDRule]: true } {
     return {
         [UserDefinedRDRule]: true,

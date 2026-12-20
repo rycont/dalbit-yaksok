@@ -1,36 +1,26 @@
 import {
     Evaluable,
-    EvaluableCapability,
-    EvaluableObject,
-    Node,
     RunFrame,
     StringValue,
     Token,
     ValueType,
     YaksokError,
-    isEvaluable,
 } from '@dalbit-yaksok/core'
 
-export class StringLiteral extends Node implements EvaluableObject {
-    get [Evaluable](): EvaluableCapability {
-        return {
-            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
-        }
-    }
-
+export class StringLiteral extends Evaluable {
     static override friendlyName = '문자'
 
     constructor(
-        private content: (Token | EvaluableObject)[],
+        private content: (Token | Evaluable)[],
         public override tokens: Token[],
     ) {
         super()
     }
 
-    async execute(runFrame: RunFrame): Promise<ValueType> {
+    override async execute(runFrame: RunFrame): Promise<ValueType> {
         const parts = await Promise.all(
             this.content.map(async (n) => {
-                if (isEvaluable(n)) {
+                if (n instanceof Evaluable) {
                     return (await n.execute(runFrame)).toStringValue().value
                 }
 
@@ -51,7 +41,7 @@ export class StringLiteral extends Node implements EvaluableObject {
 
         return this.content
             .flatMap((n) => {
-                if (isEvaluable(n)) {
+                if (n instanceof Evaluable) {
                     return n.validate()
                 } else {
                     return []
