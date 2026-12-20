@@ -1,8 +1,11 @@
 import {
     BooleanValue,
     Evaluable,
+    EvaluableCapability,
+    EvaluableObject,
     FormulaStackUnderflowError,
     InvalidFormulaError,
+    Node,
     NonAtomicOperandError,
     NotBooleanTypeError,
     Operator,
@@ -10,13 +13,22 @@ import {
     Token,
     ValueType,
     YaksokError,
+    isEvaluable,
 } from '@dalbit-yaksok/core'
 
-export class ValueWithParenthesis extends Evaluable<Evaluable> {
+export class ValueWithParenthesis extends Node implements EvaluableObject {
+    public subnode: EvaluableObject
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '괄호로 묶인 값'
 
     constructor(
-        value: Evaluable,
+        value: EvaluableObject,
         public override tokens: Token[],
     ) {
         super()
@@ -24,7 +36,7 @@ export class ValueWithParenthesis extends Evaluable<Evaluable> {
         this.subnode = value
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
+    async execute(runFrame: RunFrame): Promise<ValueType> {
         return await this.subnode.execute(runFrame)
     }
 
@@ -34,11 +46,19 @@ export class ValueWithParenthesis extends Evaluable<Evaluable> {
     }
 }
 
-export class NotExpression extends Evaluable<Evaluable> {
+export class NotExpression extends Node implements EvaluableObject {
+    public subnode: EvaluableObject
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '부정'
 
     constructor(
-        value: Evaluable,
+        value: EvaluableObject,
         public override tokens: Token[],
     ) {
         super()
@@ -46,7 +66,7 @@ export class NotExpression extends Evaluable<Evaluable> {
         this.subnode = value
     }
 
-    override async execute(runFrame: RunFrame): Promise<BooleanValue> {
+    async execute(runFrame: RunFrame): Promise<BooleanValue> {
         const value = await this.subnode.execute(runFrame)
 
         if (!(value instanceof BooleanValue)) {
@@ -66,7 +86,15 @@ export class NotExpression extends Evaluable<Evaluable> {
     }
 }
 
-export class Formula extends Evaluable<(Evaluable | Operator)[]> {
+export class Formula extends Node implements EvaluableObject {
+    public subnode: (EvaluableObject | Operator)[]
+
+    get [Evaluable](): EvaluableCapability {
+        return {
+            getValue: async (_evaluate, runFrame) => this.execute(runFrame),
+        }
+    }
+
     static override friendlyName = '계산식'
 
     public override parsingErrors: YaksokError[] = []
@@ -76,20 +104,20 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
     }
 
     constructor(
-        terms: (Evaluable | Operator)[],
+        terms: (EvaluableObject | Operator)[],
         public override tokens: Token[],
     ) {
         super()
 
         this.subnode = terms
         for (const term of terms) {
-            if (term instanceof Evaluable && term.isNonAtomicOperand) {
+            if (isEvaluable(term) && term.isNonAtomicOperand) {
                 this.parsingErrors.push(new NonAtomicOperandError(term.tokens))
             }
         }
     }
 
-    override async execute(runFrame: RunFrame): Promise<ValueType> {
+    async execute(runFrame: RunFrame): Promise<ValueType> {
         const rpn = this.toRPN()
         const stack: { thunk: () => Promise<ValueType>; tokens: Token[] }[] = []
 
@@ -164,8 +192,8 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
             .concat(this.parsingErrors)
     }
 
-    private toRPN(): (Evaluable | Operator)[] {
-        const outputQueue: (Evaluable | Operator)[] = []
+    private toRPN(): (EvaluableObject | Operator)[] {
+        const outputQueue: (EvaluableObject | Operator)[] = []
         const operatorStack: Operator[] = []
 
         for (const term of this.subnode) {
