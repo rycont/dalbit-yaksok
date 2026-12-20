@@ -1,7 +1,8 @@
 import {
+    blue,
+    BrokenBracketError,
     DictLiteral,
     Evaluable,
-    Expression,
     t,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
@@ -9,7 +10,9 @@ import { createParserMachine, p } from '../machine'
 import type { StartingTokenParser } from '../rule'
 
 const parseDict = createParserMachine('open', {
-    open: p.target('key'),
+    open: p.target('key', {
+        record: 'open',
+    }),
     key: p.match([
         p.token({
             pattern: t.CLOSING_BRACE(),
@@ -36,6 +39,19 @@ const parseDict = createParserMachine('open', {
                     target: 'close',
                     record: 'brace',
                 }),
+                p.fallback((record) => {
+                    const openToken = record.find((r) => r.key === 'open')
+
+                    return new BrokenBracketError({
+                        resource: {
+                            message: `사전에는 닫는 괄호가 필요해요. ${blue('}')}로 사전을 닫아주세요.`,
+                        },
+                        tokens:
+                            openToken?.type === 'token'
+                                ? [openToken.value]
+                                : [],
+                    })
+                }),
             ],
         }),
     ]),
@@ -48,12 +64,6 @@ export const dictStarter: StartingTokenParser = {
         const candidates = parseDict(tokens, parse)
 
         for (const candidate of candidates) {
-            const close = candidate.records.get('brace')?.[0]
-
-            if (close?.type !== 'token') {
-                return
-            }
-
             const entries = candidate.records.get('entries') ?? []
             const pairs = new Map<string | number, Evaluable>()
 
@@ -73,14 +83,13 @@ export const dictStarter: StartingTokenParser = {
                 pairs.set(name, value.value)
             }
 
-            yield [
-                new DictLiteral(
-                    pairs,
-                    new Expression(close.value.value, [close.value]),
-                    candidate.consumed,
-                ),
-                candidate.rest,
-            ]
+            const instance = new DictLiteral(pairs, candidate.consumed)
+
+            instance.parsingErrors = instance.parsingErrors.concat(
+                candidate.errors,
+            )
+
+            yield [instance, candidate.rest]
         }
     },
 }

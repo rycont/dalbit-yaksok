@@ -28,7 +28,7 @@ export class FunctionObject extends ObjectValue implements RunnableObject {
         name: string | null,
         body: Block,
         declaredFrame: RunFrame,
-        parameterScope?: Scope,
+        parameterScope: Scope,
         parameters: readonly SlotKey[] = [],
     ) {
         super()

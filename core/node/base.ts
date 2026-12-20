@@ -70,7 +70,7 @@ export class IncompleteEvaluable extends Evaluable<Node[]> {
     }
 
     override validate() {
-        if (this.parsingErrors.length > 0) {
+        if (0 < this.parsingErrors.length) {
             return this.parsingErrors
         }
         return this.subnode

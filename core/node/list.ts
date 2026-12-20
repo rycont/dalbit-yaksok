@@ -235,7 +235,7 @@ export class IndexFetch extends Evaluable {
         const errors = [
             ...(this.list.validate() || []),
             ...(this.index.validate() || []),
-        ]
+        ].concat(this.parsingErrors)
 
         return errors
     }

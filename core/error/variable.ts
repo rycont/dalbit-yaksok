@@ -37,7 +37,7 @@ export class NotDefinedIdentifierError extends YaksokError<NotDefinedIdentifierE
         tokens?: Token[]
         resource: NotDefinedIdentifierErrorResource
         texts?: string[]
-        scope: Scope
+        scope?: Scope
     }) {
         super(props)
     }

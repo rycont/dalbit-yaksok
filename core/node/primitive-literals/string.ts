@@ -11,7 +11,7 @@ export class StringLiteral extends Evaluable {
     static override friendlyName = '문자'
 
     constructor(
-        private content: (string | Evaluable)[],
+        private content: (Token | Evaluable)[],
         public override tokens: Token[],
     ) {
         super()
@@ -20,11 +20,11 @@ export class StringLiteral extends Evaluable {
     override async execute(runFrame: RunFrame): Promise<ValueType> {
         const parts = await Promise.all(
             this.content.map(async (n) => {
-                if (typeof n === 'string') {
-                    return n
+                if (n instanceof Evaluable) {
+                    return (await n.execute(runFrame)).toStringValue().value
                 }
 
-                return (await n.execute(runFrame)).toStringValue().value
+                return n.value
             }),
         )
 
@@ -33,8 +33,20 @@ export class StringLiteral extends Evaluable {
     }
 
     public override validate(): YaksokError[] {
-        return this.content.flatMap((n) =>
-            n instanceof Evaluable ? n.validate() : [],
-        )
+        for (const e of this.parsingErrors) {
+            e.scope ??= this.scope
+            e.node ??= this
+            e.tokens ??= this.tokens
+        }
+
+        return this.content
+            .flatMap((n) => {
+                if (n instanceof Evaluable) {
+                    return n.validate()
+                } else {
+                    return []
+                }
+            })
+            .concat(this.parsingErrors)
     }
 }

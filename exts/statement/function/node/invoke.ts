@@ -211,7 +211,11 @@ export class CallValue extends Evaluable {
                 try {
                     this.validateParameter(slot.parameters, slot.parameterScope)
                 } catch (e) {
-                    parameterErrors = parameterErrors.concat(e)
+                    if (e instanceof YaksokError) {
+                        parameterErrors = parameterErrors.concat(e)
+                    } else {
+                        throw e
+                    }
                 }
             }
         }

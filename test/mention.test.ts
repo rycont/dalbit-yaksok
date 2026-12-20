@@ -16,7 +16,8 @@ test('코드 파일 없이 등록한 Mentionable에서 값을 읽는다', async 
     const key = scope.addSlot({ type: Symbol('host-value'), name: '값' })
     scope.addBuilderPattern({
         pattern: [new Set(['값'])],
-        build: (_args, tokens) => new Identifier(scope, key, '값', tokens),
+        build: (_args, tokens) =>
+            new Identifier(scope, key, '값', tokens, false),
     })
     const frame = createRunFrame(scope, session.globalFrame)
     frame.set(key, new NumberValue(7))

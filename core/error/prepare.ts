@@ -80,8 +80,7 @@ interface UnexpectedCharErrorResource {
 export class UnexpectedCharError extends YaksokError<UnexpectedCharErrorResource> {
     constructor(props: {
         resource: UnexpectedCharErrorResource
-        scope: Scope
-        node: Node
+        tokens?: Token[]
     }) {
         super(props)
         this.message = `${bold(blue(props.resource.char))}는 ${props.resource.parts}에 사용할 수 없어요.`
@@ -235,6 +234,6 @@ export class MissingEvaluable extends YaksokError {
     }
 
     override get message() {
-        return `${this.part} 비어있어요.${this.assist}`
+        return `${this.part} 비어있어요. ${this.assist}`
     }
 }

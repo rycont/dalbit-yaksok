@@ -1,4 +1,11 @@
-import { StringLiteral, t, TOKEN_TYPE } from '@dalbit-yaksok/core'
+import {
+    StringLiteral,
+    t,
+    Token,
+    TOKEN_TYPE,
+    UnexpectedCharError,
+    YaksokError,
+} from '@dalbit-yaksok/core'
 import { createParserMachine, p } from '../machine'
 import type { StartingTokenParser } from '../rule'
 
@@ -56,6 +63,8 @@ export const stringStarters: StartingTokenParser[] = [
                     return
                 }
 
+                let validationErrors: YaksokError[] = []
+
                 const parts = (candidate.records.get('content') ?? []).map(
                     (part) => {
                         if (part.type === 'value') {
@@ -64,19 +73,39 @@ export const stringStarters: StartingTokenParser[] = [
 
                         const token = part.value
 
+                        if (token.value.includes('\n')) {
+                            validationErrors = validationErrors.concat(
+                                new UnexpectedCharError({
+                                    resource: {
+                                        char: '줄바꿈',
+                                        parts: '문자열',
+                                    },
+                                    tokens: [token],
+                                }),
+                            )
+                        }
+
                         const text = token.value.replace(
                             /\\(.)/g,
                             (_, char) => escapes[char] ?? `\\${char}`,
                         )
 
-                        return text
+                        const newToken: Token = {
+                            position: token.position,
+                            type: token.type,
+                            value: text,
+                        }
+
+                        return newToken
                     },
                 )
 
-                yield [
-                    new StringLiteral(parts, candidate.consumed),
-                    candidate.rest,
-                ]
+                const instance = new StringLiteral(parts, candidate.consumed)
+
+                instance.parsingErrors =
+                    instance.parsingErrors.concat(validationErrors)
+
+                yield [instance, candidate.rest]
             }
         },
     }

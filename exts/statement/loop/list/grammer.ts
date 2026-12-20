@@ -75,7 +75,7 @@ const grammer: RDRule = {
         bodyScope.addBuilderPattern({
             pattern: [new Set([name])],
             build: (_args, tokens) =>
-                new Identifier(bodyScope, slotKey, name, tokens),
+                new Identifier(bodyScope, slotKey, name, tokens, false),
         })
 
         const [bodyTokens, bodyConsumed] = lineConsumed.block.consume()

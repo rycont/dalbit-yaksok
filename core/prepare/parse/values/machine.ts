@@ -30,6 +30,7 @@ interface Movement {
 
 interface Stage {
     recordGroup?: string
+    isFallback?: boolean
     run: (props: {
         records: (ValueRecord | TokenRecord)[]
         context: {
@@ -92,6 +93,7 @@ export const p = {
         failure: (record: (ValueRecord | TokenRecord)[]) => YaksokError,
     ): Stage {
         return {
+            isFallback: true,
             run: function* ({ records, move }) {
                 const errorInstance = failure(records)
 
@@ -198,8 +200,15 @@ function* visit(
         },
     })
 
+    let hasYielded = false
+
     for (const movement of movements) {
         const nextStage = movement.nextStage
+
+        const isFallback = typeof nextStage !== 'symbol' && nextStage.isFallback
+        if (hasYielded && isFallback) {
+            continue
+        }
 
         const visitPaths = visit(
             machine,
@@ -218,6 +227,8 @@ function* visit(
                 rest: visitPath.rest,
                 errors: visitPath.errors.concat(movement.errors),
             }
+
+            hasYielded = true
         }
     }
 }

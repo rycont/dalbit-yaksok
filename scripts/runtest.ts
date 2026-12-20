@@ -1,6 +1,5 @@
 import { YaksokSession } from '@dalbit-yaksok/core'
 
 const session = new YaksokSession()
-const c = session.addModule('a', `자리표 = (1, 2`)
 
-await c.run()
+await session.addModule('run', `"줄바꿈이\n있는 문자열" 보여주기`).run()

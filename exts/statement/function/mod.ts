@@ -228,6 +228,7 @@ const functionGrammer: RDRule = {
             const callbackKey = parameterScope.addSlot(
                 createCallbackFunctionSlot(),
             )
+
             const instance = new DeclareEvent(
                 scope,
                 testResult.id,
@@ -235,7 +236,9 @@ const functionGrammer: RDRule = {
                 callbackKey,
                 line.validTokens,
             )
+
             instance.parsingErrors = header.validate()
+
             if (
                 pattern.length > 0 &&
                 pattern.every((part) => part !== undefined)

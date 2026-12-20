@@ -22,6 +22,7 @@ import { callComposer, parenthesisStarter } from './rules/parenthesis'
 import { stringStarters } from './rules/string'
 import { typeCastComposer } from './rules/typecast'
 import { typeOfComposer } from './rules/typeof'
+import { identifierStarter } from './rules/identifier'
 
 const starters: StartingTokenParser[] = [
     numberStarter,
@@ -31,6 +32,7 @@ const starters: StartingTokenParser[] = [
     listStarter,
     dictStarter,
     parenthesisStarter,
+    identifierStarter,
 ]
 const composers: ComposingTokenParser[] = [
     operators,
