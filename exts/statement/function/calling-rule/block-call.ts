@@ -40,15 +40,29 @@ export function createBlockCallRule(
                 .flatMap((current) => current.builderPatterns)
                 .toArray()
 
-            for (const [args, rest] of parseBuildPattern(
-                pattern,
+            for (const { args, rest } of parseBuildPattern(
+                0,
+                [
+                    {
+                        build() {
+                            return null
+                        },
+                        pattern,
+                    },
+                ],
                 head.validTokens,
-                (_slot, tokens) => parseValue(builders, tokens),
+                (tokens) => parseValue(builders, tokens),
             )) {
                 if (rest.length === 0) {
                     const [body, consumed] = block.consume()
                     return {
-                        instance: build(args, head, body, parse, scope),
+                        instance: build(
+                            new Map(args),
+                            head,
+                            body,
+                            parse,
+                            scope,
+                        ),
                         consumed,
                     }
                 }

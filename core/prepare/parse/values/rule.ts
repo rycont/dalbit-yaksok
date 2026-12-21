@@ -1,13 +1,16 @@
 import { Evaluable, Token, TOKEN_TYPE } from '@dalbit-yaksok/core'
 
-export type ValueParseCandidate = [Evaluable, Token[]]
+export type ValueParseCandidate = [Evaluable, readonly Token[]]
 export type ValueParseResult = Generator<ValueParseCandidate, void, unknown>
-export type NestedValueParser = (tokens: Token[]) => ValueParseResult
+export type NestedValueParser = (tokens: readonly Token[]) => ValueParseResult
 
 export interface StartingTokenParser {
     tokenType: TOKEN_TYPE
     value?: Set<string>
-    parse: (tokens: Token[], parse: NestedValueParser) => ValueParseResult
+    parse: (
+        tokens: readonly Token[],
+        parse: NestedValueParser,
+    ) => ValueParseResult
 }
 
 export interface ComposingTokenParser {
@@ -18,7 +21,7 @@ export interface ComposingTokenParser {
     sequence?: abstract new (...args: never[]) => Evaluable
     parse: (
         node: Evaluable,
-        tokens: Token[],
+        tokens: readonly Token[],
         parse: NestedValueParser,
     ) => ValueParseResult
 }

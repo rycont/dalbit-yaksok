@@ -45,13 +45,21 @@ export function createMentionStarter(scope: Scope): StartingTokenParser {
 
             const { patterns, frame } = value[Mentionable]
             for (const builder of patterns) {
-                for (const [args, rest] of parseBuildPattern(
-                    builder.pattern,
+                for (const { args, rest } of parseBuildPattern(
+                    0,
+                    [
+                        {
+                            pattern: builder.pattern,
+                            build() {
+                                return null
+                            },
+                        },
+                    ],
                     body,
-                    (_slot, remaining) => parse(remaining),
+                    (remaining) => parse(remaining),
                 )) {
                     const consumed = body.slice(0, body.length - rest.length)
-                    const instance = builder.build(args, consumed)
+                    const instance = builder.build(new Map(args), consumed)
                     if (instance) {
                         yield [
                             new Mention(

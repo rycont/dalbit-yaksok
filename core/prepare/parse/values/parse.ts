@@ -2,13 +2,13 @@ import {
     Evaluable,
     BuilderPattern,
     SlotKey,
-    SlotPattern,
     Token,
     TOKEN_TYPE,
 } from '@dalbit-yaksok/core'
 import {
     ComposingTokenParser,
     StartingTokenParser,
+    ValueParseCandidate,
     ValueParseResult,
 } from './rule'
 import { booleanPatterns } from './rules/boolean'
@@ -24,7 +24,7 @@ import { typeCastComposer } from './rules/typecast'
 import { typeOfComposer } from './rules/typeof'
 import { identifierStarter } from './rules/identifier'
 
-const starters: StartingTokenParser[] = [
+const BUILTIN_STARTERS: StartingTokenParser[] = [
     numberStarter,
     emptyStarter,
     prefixNotStarter,
@@ -34,7 +34,7 @@ const starters: StartingTokenParser[] = [
     parenthesisStarter,
     identifierStarter,
 ]
-const composers: ComposingTokenParser[] = [
+const BUILTIN_COMPOSERS: ComposingTokenParser[] = [
     operators,
     keywordOperators,
     indexComposer,
@@ -44,10 +44,9 @@ const composers: ComposingTokenParser[] = [
 ]
 
 export function* parseValue(
-    builders: readonly BuilderPattern[],
-    tokens: Token[],
+    externalBuilders: readonly BuilderPattern[],
+    tokens: readonly Token[],
     extraStarters: readonly StartingTokenParser[] = [],
-    stackedTries = new Map<SlotKey, Token>(),
     sequence?: ComposingTokenParser['sequence'],
 ): ValueParseResult {
     const firstToken = tokens[0]
@@ -56,171 +55,284 @@ export function* parseValue(
         return
     }
 
-    for (const builder of [...builders, ...booleanPatterns]) {
-        const slotCandidates = parseBuildPattern(
-            builder.pattern,
-            tokens,
-            function* (slotKey, parsingTokens) {
-                if (stackedTries.has(slotKey)) {
-                    return
-                }
+    const builders = [...externalBuilders, ...booleanPatterns]
 
-                const newTries = new Map(stackedTries)
-                newTries.set(slotKey, parsingTokens[0])
+    const {
+        symbol: buildersWithStartingValue = [],
+        object: buildersWithStartingName = [],
+    } = Object.groupBy(builders, (b) => typeof b.pattern[0])
 
-                yield* parseValue(
-                    builders,
+    const startingPatternCandidates = parseBuildPattern(
+        0,
+        buildersWithStartingName,
+        tokens,
+        function* (parsingTokens) {
+            yield* parseValue(
+                externalBuilders,
+                parsingTokens,
+                extraStarters,
+                sequence,
+            )
+        },
+    )
+
+    const patternCandidates = startingPatternCandidates.flatMap(
+        (candidate): ValueParseCandidate[] => {
+            const node = candidatePatternToValue(tokens, candidate)
+
+            if (node) {
+                return [[node, candidate.rest]]
+            }
+
+            return []
+        },
+    )
+
+    const starterCandidates = BUILTIN_STARTERS.concat(extraStarters)
+        .values()
+        .flatMap((starter) => {
+            if (starter.tokenType !== firstToken.type) {
+                return []
+            }
+
+            if (starter.value && !starter.value.has(firstToken.value)) {
+                return []
+            }
+
+            const startingCandidates = starter.parse(tokens, (parsingTokens) =>
+                parseValue(externalBuilders, parsingTokens, extraStarters),
+            )
+
+            return startingCandidates
+        })
+
+    for (const candidate of concat(patternCandidates, starterCandidates)) {
+        yield* parseComposer(
+            buildersWithStartingValue,
+            candidate[1],
+            candidate[0],
+            (parsingTokens, sequence) =>
+                parseValue(
+                    externalBuilders,
                     parsingTokens,
                     extraStarters,
-                    newTries,
-                )
-            },
+                    sequence,
+                ),
+            sequence,
         )
 
-        for (const [argsMap, leftTokens] of slotCandidates) {
-            const consumed = tokens.slice(0, tokens.length - leftTokens.length)
-            const node = builder.build(argsMap, consumed)
-            if (node === null) {
-                continue
-            }
-            yield* parseComposer(node, leftTokens)
-            yield [node, leftTokens]
-        }
+        yield candidate
+    }
+}
+
+interface PatternCandidate {
+    builder: BuilderPattern
+    args: readonly [SlotKey, Evaluable][]
+    rest: readonly Token[]
+}
+
+function candidatePatternToValue(
+    tokens: readonly Token[],
+    candidate: PatternCandidate,
+): Evaluable | null {
+    const consumed = tokens.slice(0, tokens.length - candidate.rest.length)
+    const node = candidate.builder.build(new Map(candidate.args), consumed)
+
+    return node
+}
+
+function* concat<T>(i1: Iterable<T>, i2: Iterable<T>): Generator<T> {
+    yield* i1
+    yield* i2
+}
+
+function* parseComposer(
+    composingPatterns: BuilderPattern[],
+    tokens: readonly Token[],
+    parsed: Evaluable,
+    parse: (
+        tokens: readonly Token[],
+        sequence?: ComposingTokenParser['sequence'],
+    ) => ValueParseResult,
+    sequence?: ComposingTokenParser['sequence'],
+): ValueParseResult {
+    const [firstToken] = tokens
+    if (!firstToken) {
+        return
     }
 
-    for (const starter of [...starters, ...extraStarters]) {
-        if (starter.tokenType !== firstToken.type) {
+    for (const composer of BUILTIN_COMPOSERS) {
+        if (
+            composer.sequence !== undefined &&
+            (composer.sequence === sequence ||
+                parsed instanceof composer.sequence)
+        ) {
             continue
         }
 
-        if (starter.value && !starter.value.has(firstToken.value)) {
+        if (composer.tokenType !== firstToken.type) {
             continue
         }
 
-        const startingCandidates = starter.parse(tokens, (parsingTokens) =>
-            parseValue(builders, parsingTokens, extraStarters, stackedTries),
+        if (composer.value && !composer.value.has(firstToken.value)) {
+            continue
+        }
+
+        if (composer.requiresAtomicTarget && parsed.isNonAtomicOperand) {
+            continue
+        }
+
+        const candidates = composer.parse(parsed, tokens, (parsingTokens) =>
+            parse(parsingTokens, composer.sequence),
         )
 
-        for (const candidate of startingCandidates) {
-            yield* parseComposer(...candidate)
+        for (const candidate of candidates) {
+            yield* parseComposer(
+                composingPatterns,
+                candidate[1],
+                candidate[0],
+                parse,
+            )
             yield candidate
         }
     }
 
-    function* parseComposer(
-        parsed: Evaluable,
-        tokens: Token[],
-    ): ValueParseResult {
-        const [firstToken] = tokens
-        if (!firstToken) {
+    yield* parseBuildPattern(1, composingPatterns, tokens, (parsingTokens) =>
+        parse(parsingTokens, sequence),
+    ).flatMap(function* (c): Generator<ValueParseCandidate> {
+        const node = candidatePatternToValue(tokens, {
+            args: c.args.concat([[c.builder.pattern[0] as SlotKey, parsed]]),
+            builder: c.builder,
+            rest: c.rest,
+        })
+
+        if (!node) {
             return
         }
 
-        for (const composer of composers) {
-            if (
-                composer.sequence !== undefined &&
-                (composer.sequence === sequence ||
-                    parsed instanceof composer.sequence)
-            ) {
-                continue
-            }
-
-            if (composer.tokenType !== firstToken.type) {
-                continue
-            }
-
-            if (composer.value && !composer.value.has(firstToken.value)) {
-                continue
-            }
-
-            if (composer.requiresAtomicTarget && parsed.isNonAtomicOperand) {
-                continue
-            }
-
-            const candidates = composer.parse(parsed, tokens, (parsingTokens) =>
-                parseValue(
-                    builders,
-                    parsingTokens,
-                    extraStarters,
-                    stackedTries,
-                    composer.sequence,
-                ),
-            )
-
-            for (const candidate of candidates) {
-                yield* parseComposer(...candidate)
-                yield candidate
-            }
-        }
-    }
+        yield [node, c.rest]
+        yield* parseComposer(composingPatterns, c.rest, node, parse)
+    })
 }
 
 export function* parseBuildPattern(
-    pattern: SlotPattern,
-    tokens: Token[],
-    parse: (slotKey: SlotKey, tokens: Token[]) => ValueParseResult,
-): Generator<[Map<SlotKey, Evaluable>, Token[]]> {
-    if (pattern.length === 0) {
-        yield [new Map(), tokens]
+    depth: number,
+    builders: readonly BuilderPattern[],
+    tokens: readonly Token[],
+    parse: (tokens: readonly Token[]) => ValueParseResult,
+): Generator<PatternCandidate> {
+    const currentToken = tokens[0]
+
+    for (const builder of builders) {
+        if (builder.pattern.length === depth) {
+            yield {
+                builder,
+                args: [],
+                rest: tokens,
+            }
+        }
+    }
+
+    if (!currentToken) {
         return
     }
-    if (tokens.length === 0) {
-        return
-    }
 
-    const firstPattern = pattern[0]
+    const { object: staticParts = [], symbol: valueParts = [] } =
+        Object.groupBy(builders, (b) => typeof b.pattern[depth]) as {
+            object?: BuilderPattern[]
+            symbol?: BuilderPattern[]
+        }
 
-    if (typeof firstPattern === 'symbol') {
-        for (const candidate of parse(firstPattern, tokens)) {
-            const [parsed, leftTokens] = candidate
+    if (currentToken.type === TOKEN_TYPE.IDENTIFIER) {
+        const staticName = currentToken.value
 
-            for (const leftCandidate of parseBuildPattern(
-                pattern.slice(1),
-                leftTokens,
+        const continualBuilders = staticParts.filter((b) =>
+            (b.pattern[depth] as Set<string>).has(staticName),
+        )
+
+        if (0 < continualBuilders.length) {
+            for (const candidate of parseBuildPattern(
+                depth + 1,
+                continualBuilders,
+                tokens.slice(1),
                 parse,
             )) {
-                const [argsMap, unparsedTokens] = leftCandidate
-
-                const newArgsMap = new Map(argsMap)
-                newArgsMap.set(firstPattern, parsed)
-
-                yield [newArgsMap, unparsedTokens]
+                yield {
+                    args: candidate.args,
+                    builder: candidate.builder,
+                    rest: candidate.rest,
+                }
             }
         }
-    } else {
-        const [token, ...rest] = tokens
-        if (token.type !== TOKEN_TYPE.IDENTIFIER) {
-            return
-        }
 
-        if (firstPattern.has(token.value)) {
-            yield* parseBuildPattern(pattern.slice(1), rest, parse)
-            return
-        }
+        const availableBuildersWithSuffixSize = staticParts
+            .values()
+            .flatMap((builder) => {
+                const nextPart = builder.pattern[depth] as Set<string>
 
-        if (pattern.length !== 1) {
-            return
-        }
+                const uniqueLengths = new Set(
+                    nextPart
+                        .values()
+                        .filter(
+                            (s) =>
+                                currentToken.value.startsWith(s) &&
+                                currentToken.value !== s,
+                        )
+                        .map((s) => s.length),
+                )
 
-        for (const prefix of firstPattern) {
-            if (!prefix || !token.value.startsWith(prefix)) {
-                continue
-            }
+                return uniqueLengths.values().map((l) => ({
+                    builder,
+                    length: l,
+                }))
+            })
 
-            yield [
-                new Map(),
-                [
-                    {
-                        ...token,
-                        value: token.value.slice(prefix.length),
-                        position: {
-                            ...token.position,
-                            column: token.position.column + prefix.length,
-                        },
+        const lengthMap = Map.groupBy(
+            availableBuildersWithSuffixSize,
+            (c) => c.length,
+        )
+
+        for (const [length, entryValue] of lengthMap) {
+            const newTokens: Token[] = [
+                {
+                    position: currentToken.position,
+                    type: TOKEN_TYPE.IDENTIFIER,
+                    value: currentToken.value.slice(0, length),
+                },
+                {
+                    position: {
+                        line: currentToken.position.line,
+                        column: currentToken.position.column + length,
                     },
-                    ...rest,
-                ],
+                    type: TOKEN_TYPE.IDENTIFIER,
+                    value: currentToken.value.slice(length),
+                },
             ]
+
+            yield* parseBuildPattern(
+                depth,
+                entryValue.map((b) => b.builder),
+                newTokens.concat(tokens.slice(1)),
+                parse,
+            )
+        }
+    }
+    if (0 < valueParts.length) {
+        for (const [node, rest] of parse(tokens)) {
+            for (const candidate of parseBuildPattern(
+                depth + 1,
+                valueParts,
+                rest,
+                parse,
+            )) {
+                yield {
+                    args: candidate.args.concat([
+                        [candidate.builder.pattern[depth] as SlotKey, node],
+                    ]),
+                    builder: candidate.builder,
+                    rest: candidate.rest,
+                }
+            }
         }
     }
 }

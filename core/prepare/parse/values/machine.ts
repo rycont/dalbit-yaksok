@@ -24,7 +24,7 @@ interface Movement {
     errors: YaksokError[]
     stageKey?: string
     nextStage: StageRef
-    tokens: Token[]
+    tokens: readonly Token[]
     record?: ValueRecord | TokenRecord
 }
 
@@ -38,12 +38,12 @@ interface Stage {
         }
         move: (props: {
             stage: string | StageRef
-            tokens: Token[]
+            tokens: readonly Token[]
             errors?: YaksokError[]
             recordGroup?: string | false
             recordValue?: Evaluable
         }) => Movement
-        tokens: Token[]
+        tokens: readonly Token[]
     }) => Generator<Movement>
 }
 
@@ -141,12 +141,12 @@ function* visit(
     machine: Machine,
     stageName: string | undefined,
     stage: StageRef,
-    tokens: Token[],
+    tokens: readonly Token[],
     records: (ValueRecord | TokenRecord)[],
     parse: NestedValueParser,
 ): Generator<{
     records: (ValueRecord | TokenRecord)[]
-    rest: Token[]
+    rest: readonly Token[]
     errors: YaksokError[]
 }> {
     if (stage === TERMINATE) {
@@ -234,7 +234,7 @@ function* visit(
 }
 
 export function createParserMachine(initialStage: string, machine: Machine) {
-    return function* (tokens: Token[], parse: NestedValueParser) {
+    return function* (tokens: readonly Token[], parse: NestedValueParser) {
         const visitPaths = visit(
             machine,
             initialStage,
