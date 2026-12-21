@@ -100,7 +100,7 @@ const grammer: RDRule = {
     },
 }
 
-function extractName(nameTokens: Token[]) {
+function extractName(nameTokens: readonly Token[]) {
     if (
         nameTokens.length === 1 &&
         nameTokens[0].type === TOKEN_TYPE.IDENTIFIER

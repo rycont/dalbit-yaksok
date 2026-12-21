@@ -137,8 +137,10 @@ function parseBlockParameterTokens(
                 .entries()
                 .map(([parameter, key]) => [parameter.name, key]),
         )
-        const unknown: Token[] = []
+
+        let unknown: readonly Token[] = []
         const entries = candidate.records.get('entries') ?? []
+
         for (let index = 0; index < entries.length; index += 2) {
             const name = entries[index]
             const value = entries[index + 1]
@@ -147,7 +149,7 @@ function parseBlockParameterTokens(
             }
             const key = nameToSlotKey.get(name.value.value)
             if (key === undefined) {
-                unknown.push(name.value)
+                unknown = unknown.concat(name.value)
             } else {
                 parameters.set(key, value.value)
             }

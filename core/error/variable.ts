@@ -7,7 +7,7 @@ export class NotProperIdentifierNameToDefineError extends YaksokError<{
     context?: string
 }> {
     constructor(props?: {
-        tokens: Token[]
+        tokens: readonly Token[]
         scope?: Scope
         resource?: { context: string }
     }) {
@@ -34,7 +34,7 @@ interface NotDefinedIdentifierErrorResource {
 export class NotDefinedIdentifierError extends YaksokError<NotDefinedIdentifierErrorResource> {
     constructor(props: {
         node?: Node
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: NotDefinedIdentifierErrorResource
         texts?: string[]
         scope?: Scope

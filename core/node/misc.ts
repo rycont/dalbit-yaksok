@@ -11,7 +11,7 @@ import {
 export class EOL extends Node {
     static override friendlyName = '줄바꿈'
 
-    constructor(public override tokens: Token[]) {
+    constructor(public override tokens: readonly Token[]) {
         super()
     }
 
@@ -25,7 +25,7 @@ export class TypeOf extends Evaluable<Evaluable> {
 
     constructor(
         value: Evaluable,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
         this.subnode = value

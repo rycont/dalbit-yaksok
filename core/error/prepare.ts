@@ -14,14 +14,14 @@ import { YaksokError } from './common.ts'
 export class NonAtomicOperandError extends YaksokError {
     readonly resolution = 'consider-another'
 
-    constructor(tokens: Token[]) {
+    constructor(tokens: readonly Token[]) {
         super({ tokens })
         this.message = '이 값의 범위를 명확히 하려면 괄호로 묶어 주세요.'
     }
 }
 
 export class AmbiguousExpressionError extends YaksokError {
-    constructor(scope: Scope, tokens: Token[]) {
+    constructor(scope: Scope, tokens: readonly Token[]) {
         super({ scope, tokens })
         this.message =
             '이 식을 여러 방식으로 읽을 수 있어요. 괄호로 범위를 명확히 해 주세요.'
@@ -29,7 +29,7 @@ export class AmbiguousExpressionError extends YaksokError {
 }
 
 export class CannotParseError extends YaksokError {
-    constructor(props: { tokens: Token[]; scope: Scope }) {
+    constructor(props: { tokens: readonly Token[]; scope: Scope }) {
         super(props)
 
         this.message = `${
@@ -40,7 +40,7 @@ export class CannotParseError extends YaksokError {
 
 export class IndentIsNotMultipleOf4Error extends YaksokError {
     constructor(props: {
-        tokens: Token[]
+        tokens: readonly Token[]
         scope?: Scope
         resource: {
             width: number
@@ -54,7 +54,7 @@ export class IndentIsNotMultipleOf4Error extends YaksokError {
 export class IndentLevelMismatchError extends YaksokError {
     constructor(props: {
         scope?: Scope
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             expected?: number
         }
@@ -80,7 +80,7 @@ interface UnexpectedCharErrorResource {
 export class UnexpectedCharError extends YaksokError<UnexpectedCharErrorResource> {
     constructor(props: {
         resource: UnexpectedCharErrorResource
-        tokens?: Token[]
+        tokens?: readonly Token[]
     }) {
         super(props)
         this.message = `${bold(blue(props.resource.char))}는 ${props.resource.parts}에 사용할 수 없어요.`
@@ -94,7 +94,7 @@ export class BrokenBracketError extends YaksokError<{
         scope?: Scope
         node?: Node
         resource: { message: string }
-        tokens?: Token[]
+        tokens?: readonly Token[]
     }) {
         super(props || {})
     }
@@ -123,7 +123,7 @@ export class UnexpectedEndOfCodeError extends YaksokError {
 }
 
 export class UnparsableStatementError extends YaksokError {
-    constructor(props: { tokens: Token[]; scope?: Scope }) {
+    constructor(props: { tokens: readonly Token[]; scope?: Scope }) {
         super(props)
         this.message = `${blue(bold(props.tokens.map((t) => t.value).join('')))}는 구문으로 해석할 수 없어요.`
     }
@@ -137,7 +137,7 @@ export class UnexpectedTokenError extends YaksokError<{
             parts: string
             message?: string
         }
-        tokens: Token[]
+        tokens: readonly Token[]
         position?: Position
         scope?: Scope
     }) {
@@ -179,7 +179,7 @@ export class FFIRuntimeNotFound extends YaksokError<{
     constructor(props: {
         resource: { runtimeName: string }
         position?: Position
-        tokens?: Token[]
+        tokens?: readonly Token[]
         codeFile?: CodeFile
     }) {
         super(props)
@@ -195,7 +195,7 @@ export class MultipleFFIRuntimeError extends YaksokError<{
     constructor(props: {
         resource: { runtimeName: string }
         position?: Position
-        tokens?: Token[]
+        tokens?: readonly Token[]
         codeFile?: CodeFile
     }) {
         super(props)
@@ -228,7 +228,7 @@ export class MissingEvaluable extends YaksokError {
     constructor(
         public part: string,
         public assist: string,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super({})
     }

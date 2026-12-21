@@ -6,7 +6,7 @@ import {
 
 export function assertValidReturnValue(
     value: ValueType,
-    tokens: Token[],
+    tokens: readonly Token[],
     name: string | null,
 ) {
     if (value instanceof ValueType) {

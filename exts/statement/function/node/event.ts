@@ -26,7 +26,7 @@ export class SubscribeEvent implements Statement {
         private callbackSlotKey: SlotKey,
         private readonly body: Block,
         private readonly args: Map<SlotKey, Evaluable>,
-        public readonly tokens: Token[],
+        public readonly tokens: readonly Token[],
     ) {
         this[ReferenceSlot] = referenceSlot
     }

@@ -80,7 +80,7 @@ function getHintCode(position: Position, code: string) {
     return output
 }
 
-function getHintCodeFromErrorTokens(tokens: Token[], code: string) {
+function getHintCodeFromErrorTokens(tokens: readonly Token[], code: string) {
     let output = ''
     const lines = code.split('\n')
 
@@ -116,7 +116,7 @@ function getHintCodeFromErrorTokens(tokens: Token[], code: string) {
     return output
 }
 
-function getTokensLength(tokens: Token[]) {
+function getTokensLength(tokens: readonly Token[]) {
     const firstLine = tokens[0].position.line
     const firstLineBreak = tokens.findIndex(
         (token) => token.position.line !== firstLine,

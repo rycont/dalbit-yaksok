@@ -17,7 +17,7 @@ export class ValueWithParenthesis extends Evaluable<Evaluable> {
 
     constructor(
         value: Evaluable,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
 
@@ -39,7 +39,7 @@ export class NotExpression extends Evaluable<Evaluable> {
 
     constructor(
         value: Evaluable,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
 
@@ -77,7 +77,7 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
 
     constructor(
         terms: (Evaluable | Operator)[],
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
 
@@ -91,7 +91,10 @@ export class Formula extends Evaluable<(Evaluable | Operator)[]> {
 
     override async execute(runFrame: RunFrame): Promise<ValueType> {
         const rpn = this.toRPN()
-        const stack: { thunk: () => Promise<ValueType>; tokens: Token[] }[] = []
+        const stack: {
+            thunk: () => Promise<ValueType>
+            tokens: readonly Token[]
+        }[] = []
 
         for (const item of rpn) {
             if (item instanceof Operator) {

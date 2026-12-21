@@ -17,7 +17,7 @@ export class Mention extends Evaluable {
         private fileName: string,
         private instance: Evaluable,
         private moduleFrame: RunFrame,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }
@@ -61,7 +61,7 @@ export async function executeMention<T>(
     runFrame: RunFrame,
     moduleFrame: RunFrame,
     name: string,
-    tokens: Token[],
+    tokens: readonly Token[],
 ): Promise<T> {
     const member = hasReferenceSlot(instance)
         ? instance[ReferenceSlot]

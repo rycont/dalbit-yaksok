@@ -26,7 +26,7 @@ export class ListLoop implements Statement {
         public list: Evaluable,
         public indicator: SlotKey,
         public body: Block,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame): Promise<void> {

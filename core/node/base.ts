@@ -20,7 +20,7 @@ export type SubnodeScheme =
     | null
 
 export class Node<SubnodeShape extends SubnodeScheme = SubnodeScheme> {
-    public tokens: Token[] = []
+    public tokens: readonly Token[] = []
     public parsingErrors: YaksokError[] = []
 
     public subnode!: SubnodeShape
@@ -64,7 +64,9 @@ export class IncompleteEvaluable extends Evaluable<Node[]> {
 
     constructor(
         public override subnode: Node[],
-        public override tokens: Token[] = subnode.flatMap((n) => n.tokens),
+        public override tokens: readonly Token[] = subnode.flatMap(
+            (n) => n.tokens,
+        ),
     ) {
         super()
     }
@@ -106,7 +108,7 @@ export class Identifier extends Evaluable {
         public override scope: Scope,
         slotKey: SlotKey | null,
         public override value: string,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
         private readonly isFinalized: boolean,
     ) {
         super()
@@ -165,7 +167,7 @@ export class Operator extends Node implements OperatorNode {
 
     constructor(
         public override value: string,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
         scope?: Scope,
     ) {
         super()
@@ -208,7 +210,7 @@ export class Expression<
 
     constructor(
         public override value: string,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }

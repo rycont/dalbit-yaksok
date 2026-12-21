@@ -293,7 +293,7 @@ export function* parseBuildPattern(
         )
 
         for (const [length, entryValue] of lengthMap) {
-            const newTokens: Token[] = [
+            const newTokens: readonly Token[] = [
                 {
                     position: currentToken.position,
                     type: TOKEN_TYPE.IDENTIFIER,

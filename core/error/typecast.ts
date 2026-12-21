@@ -9,7 +9,7 @@ import {
 export class InvalidTypeCastError extends YaksokError {
     constructor(props: {
         position?: Position
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             value: ValueType
             targetType: string

@@ -163,7 +163,7 @@ const extension: Extension = {
 }
 
 function extractName(
-    nameTokens: Token[],
+    nameTokens: readonly Token[],
     parse: FactoryParsers,
 ): (
     | {

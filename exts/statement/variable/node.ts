@@ -19,7 +19,7 @@ export class SetVariable implements Statement {
         public scope: Scope,
         public target: Identifier,
         private evaluator: Evaluable,
-        public tokens: Token[],
+        public tokens: readonly Token[],
         public operator: string,
     ) {}
 

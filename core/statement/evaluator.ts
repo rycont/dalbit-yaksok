@@ -34,7 +34,7 @@ export class Evaluator implements Statement {
     constructor(
         public scope: Scope,
         public evaluable: StandaloneExpression,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {
         if (hasReferenceSlot(evaluable)) {
             this[ReferenceSlot] = evaluable[ReferenceSlot]

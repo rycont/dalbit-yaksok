@@ -15,7 +15,7 @@ export class Block implements Statement {
     constructor(
         public scope: Scope,
         public statements: Statement[],
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame): Promise<void> {
@@ -50,7 +50,7 @@ export async function onRunChild({
     childTokens,
 }: {
     scope: Scope
-    childTokens: Token[]
+    childTokens: readonly Token[]
     skipReport?: boolean
 }) {
     if (!scope.session) {

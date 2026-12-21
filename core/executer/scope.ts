@@ -15,7 +15,10 @@ import {
 export type SlotKey = Brand<symbol, 'SlotKey'>
 export interface BuilderPattern {
     pattern: SlotPattern
-    build(args: Map<SlotKey, Evaluable>, tokens: Token[]): Evaluable | null
+    build(
+        args: Map<SlotKey, Evaluable>,
+        tokens: readonly Token[],
+    ): Evaluable | null
 }
 
 export class Scope {

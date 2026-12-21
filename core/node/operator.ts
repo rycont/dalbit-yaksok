@@ -29,7 +29,7 @@ export class PlusOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(PlusOperator.sign, tokens, scope)
     }
@@ -105,7 +105,7 @@ export class MinusOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(MinusOperator.sign, tokens, scope)
     }
@@ -149,7 +149,7 @@ export class MultiplyOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(MultiplyOperator.sign, tokens, scope)
     }
@@ -251,7 +251,7 @@ export class DivideOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(DivideOperator.sign, tokens, scope)
     }
@@ -295,7 +295,7 @@ export class ModularOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(ModularOperator.sign, tokens, scope)
     }
@@ -340,7 +340,7 @@ export class PowerOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(PowerOperator.sign, tokens, scope)
     }
@@ -384,7 +384,7 @@ export class IntegerDivideOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(IntegerDivideOperator.sign, tokens, scope)
     }
@@ -428,7 +428,7 @@ export class EqualOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(EqualOperator.sign, tokens, scope)
     }
@@ -493,7 +493,7 @@ export class NotEqualOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(NotEqualOperator.sign, tokens, scope)
     }
@@ -527,7 +527,7 @@ export class AndOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(AndOperator.sign, tokens, scope)
     }
@@ -580,7 +580,7 @@ export class OrOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(OrOperator.sign, tokens, scope)
     }
@@ -636,7 +636,7 @@ export class NotOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(NotOperator.sign, tokens, scope)
     }
@@ -672,7 +672,7 @@ export class GreaterThanOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(GreaterThanOperator.sign, tokens, scope)
     }
@@ -713,7 +713,7 @@ export class LessThanOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(LessThanOperator.sign, tokens, scope)
     }
@@ -754,7 +754,7 @@ export class GreaterThanOrEqualOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(GreaterThanOrEqualOperator.sign, tokens, scope)
     }
@@ -795,7 +795,7 @@ export class LessThanOrEqualOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(LessThanOrEqualOperator.sign, tokens, scope)
     }
@@ -836,7 +836,7 @@ export class RangeOperator extends Operator {
 
     constructor(
         scope: Scope | undefined,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super(RangeOperator.sign, tokens, scope)
     }

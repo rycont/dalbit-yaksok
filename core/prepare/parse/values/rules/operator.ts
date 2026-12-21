@@ -28,7 +28,10 @@ import type {
     StartingTokenParser,
 } from '../rule'
 
-type OperatorClass = new (scope: Scope | undefined, tokens: Token[]) => Operator
+type OperatorClass = new (
+    scope: Scope | undefined,
+    tokens: readonly Token[],
+) => Operator
 
 const operatorClasses: Record<string, OperatorClass> = {
     '+': PlusOperator,
@@ -75,9 +78,9 @@ const parseOperator: ComposingTokenParser['parse'] = function* (
 
 function* parseFormulaTerms(
     terms: (Evaluable | Operator)[],
-    tokens: Token[],
+    tokens: readonly Token[],
     parse: NestedValueParser,
-): Generator<[(Evaluable | Operator)[], Token[]]> {
+): Generator<[(Evaluable | Operator)[], readonly Token[]]> {
     const [token] = tokens
     const classes =
         token?.type === TOKEN_TYPE.OPERATOR

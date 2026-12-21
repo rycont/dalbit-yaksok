@@ -6,6 +6,6 @@ export interface Statement {
     validate(): YaksokError[]
     execute(runFrame: RunFrame): Promise<void>
 
-    tokens: Token[]
+    tokens: readonly Token[]
     parsingErrors: YaksokError[]
 }

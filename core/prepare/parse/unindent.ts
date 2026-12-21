@@ -1,6 +1,6 @@
 import { TOKEN_TYPE, type Token } from '@dalbit-yaksok/core'
 
-export function unindent(tokens: Token[]) {
+export function unindent(tokens: readonly Token[]) {
     if (tokens.length === 0) {
         return []
     }

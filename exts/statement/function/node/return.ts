@@ -15,7 +15,7 @@ export class ReturnStatement implements Statement {
 
     constructor(
         public scope: Scope,
-        public tokens: Token[],
+        public tokens: readonly Token[],
         private value?: Evaluable,
     ) {}
 

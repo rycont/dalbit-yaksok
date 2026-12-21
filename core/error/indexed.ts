@@ -22,7 +22,7 @@ export class IndexKeyNotFoundError extends YaksokError {
             index: string | number
             target: ValueType
         }
-        tokens?: Token[]
+        tokens?: readonly Token[]
     }) {
         super(props)
         this.message = `${valueTypeToText(props.resource.target)}에는 ${
@@ -45,7 +45,7 @@ export class NotProperIndexKeyType extends YaksokError<{
             targetNode?: Node
             targetValue?: ValueType
         }
-        tokens?: Token[]
+        tokens?: readonly Token[]
         scope?: Scope
     }) {
         super(props || {})
@@ -58,7 +58,7 @@ export class NotProperIndexKeyType extends YaksokError<{
 
 export class StringIndexOutOfRangeError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             index: number
             length: number
@@ -74,7 +74,7 @@ export class StringIndexOutOfRangeError extends YaksokError {
 
 export class NotEnumerableValueForListLoopError extends YaksokError {
     constructor(props: {
-        tokens: Token[]
+        tokens: readonly Token[]
         resource: {
             value: ValueType
         }
@@ -100,7 +100,7 @@ export class ListIndexMustBeGreaterOrEqualThan0Error extends YaksokError {
 
 export class RangeEndMustBeNumberError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             end: ValueType
         }
@@ -128,7 +128,7 @@ export class RangeStartMustBeLessThanEndError extends YaksokError {
 
 export class LinearIndexNotInteger extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             index: string | number
             targetType?: 'list' | 'string'
@@ -141,7 +141,7 @@ export class LinearIndexNotInteger extends YaksokError {
 
 export class RangeStartMustBeNumberError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             start: ValueType
         }
@@ -155,7 +155,7 @@ export class RangeStartMustBeNumberError extends YaksokError {
 
 export class TupleNotMutableError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource?: Record<string, unknown>
     }) {
         super(props)
@@ -165,7 +165,7 @@ export class TupleNotMutableError extends YaksokError {
 
 export class TargetIsNotIndexedValueError extends YaksokError {
     constructor(props: {
-        tokens: Token[]
+        tokens: readonly Token[]
         resource: {
             target: Evaluable
         }

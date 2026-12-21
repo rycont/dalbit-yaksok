@@ -35,7 +35,7 @@ export const RULES: {
     parse: (
         code: string,
         index: number,
-        lastTokens: Token[],
+        lastTokens: readonly Token[],
     ) => RuleParseResult | null
     type: TOKEN_TYPE
 }[] = [
@@ -325,7 +325,7 @@ export const RULES: {
     },
 ]
 
-function isNegativeNumber(tokens: Token[]) {
+function isNegativeNumber(tokens: readonly Token[]) {
     if (tokens.length === 0) return true
 
     const lastToken = tokens[tokens.length - 1]

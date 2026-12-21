@@ -12,7 +12,7 @@ export class StringLiteral extends Evaluable {
 
     constructor(
         private content: (Token | Evaluable)[],
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }

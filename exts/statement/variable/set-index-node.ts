@@ -18,7 +18,7 @@ export class SetToIndex implements Statement {
         public readonly target: IndexFetch,
         private readonly value: Evaluable,
         private readonly operator: string,
-        public readonly tokens: Token[],
+        public readonly tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame): Promise<void> {

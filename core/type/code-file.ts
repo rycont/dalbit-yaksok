@@ -17,7 +17,7 @@ import {
 
 export class CodeFile {
     readonly ast: Block
-    readonly tokens: Token[]
+    readonly tokens: readonly Token[]
     readonly text: string
     readonly prepareErrors: YaksokError[]
     readonly prepareWarnings: NonAtomicOperandError[]
@@ -114,7 +114,7 @@ export class CodeFile {
 function parseWithSession(code: string, session: YaksokSession) {
     let validationErrors: YaksokError[]
     let ast: Block
-    let tokens: Token[] | null = null
+    let tokens: readonly Token[] | null = null
 
     tokens = tokenize(code)
     const tokenLines = getLineTokens(tokens)

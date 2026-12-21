@@ -21,7 +21,7 @@ export class CountLoop implements Statement {
         public scope: Scope,
         private count: Evaluable,
         private body: Block,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame): Promise<void> {

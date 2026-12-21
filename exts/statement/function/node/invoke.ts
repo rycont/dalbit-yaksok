@@ -34,7 +34,7 @@ export class FunctionInvoke extends Evaluable {
         public override scope: Scope,
         referenceSlot: SlotKey,
         public readonly args: Map<SlotKey, Evaluable>,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
         this[ReferenceSlot] = referenceSlot
@@ -124,7 +124,7 @@ export class CallValue extends Evaluable {
     constructor(
         private readonly target: Evaluable,
         private readonly args: Evaluable[],
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }

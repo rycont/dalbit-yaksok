@@ -12,7 +12,7 @@ export class DictLiteral extends Evaluable {
 
     constructor(
         private entries: Map<string | number, Evaluable>,
-        public override tokens: Token[] = [],
+        public override tokens: readonly Token[] = [],
     ) {
         super()
     }

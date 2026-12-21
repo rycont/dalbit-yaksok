@@ -7,10 +7,9 @@ await session.extend(statistics)
 await session
     .addModule(
         '장치',
-        `약속, 네개(가, 나, 다, 라)
-    "{가}/{나}/{다}/{라}" 보여주기
-
-네개 [1, 2, 3, 4]`,
+        `
+약속, (음식 10)을 맛있게 만들기
+    음식 + "을/를 맛있게 만들었습니다." 보여주기
+`,
     )
     .run()
-await session.addModule('main', `값 = 9\n@장치 이동하기(값, 2)`).run()

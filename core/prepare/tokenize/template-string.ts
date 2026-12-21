@@ -5,7 +5,7 @@ export function tokenizeTemplateString(sourceToken: Token) {
     const quoteType =
         value[0] === '"' ? TOKEN_TYPE.DOUBLE_QUOTE : TOKEN_TYPE.SINGLE_QUOTE
 
-    const tokens: Token[] = [
+    let tokens: readonly Token[] = [
         {
             type: quoteType,
             position: {
@@ -27,7 +27,7 @@ export function tokenizeTemplateString(sourceToken: Token) {
             if (currentOpenIndex === null) {
                 currentOpenIndex = i
 
-                tokens.push({
+                tokens = tokens.concat({
                     type: TOKEN_TYPE.STATIC_STRING,
                     position: {
                         line: 1,
@@ -36,7 +36,7 @@ export function tokenizeTemplateString(sourceToken: Token) {
                     value: value.slice(prevEndColumn - 1, i),
                 })
 
-                tokens.push({
+                tokens = tokens.concat({
                     type: TOKEN_TYPE.OPENING_BRACKET,
                     position: {
                         line: 1,
@@ -65,8 +65,8 @@ export function tokenizeTemplateString(sourceToken: Token) {
             const subtokens = tokenize(value.slice(prevEndColumn - 1, i))
             shiftTokensColumn(subtokens, prevEndColumn - 1)
 
-            tokens.push(...subtokens)
-            tokens.push({
+            tokens = tokens.concat(subtokens)
+            tokens = tokens.concat({
                 type: TOKEN_TYPE.CLOSING_BRACKET,
                 position: {
                     line: 1,
@@ -83,7 +83,7 @@ export function tokenizeTemplateString(sourceToken: Token) {
     const lastTokenEndColumn =
         lastToken.position.column + lastToken.value.length
 
-    tokens.push({
+    tokens = tokens.concat({
         type: TOKEN_TYPE.STATIC_STRING,
         position: {
             line: 1,
@@ -92,7 +92,7 @@ export function tokenizeTemplateString(sourceToken: Token) {
         value: value.slice(lastTokenEndColumn - 1, -1),
     })
 
-    tokens.push({
+    tokens = tokens.concat({
         type: quoteType,
         position: {
             line: 1,
@@ -107,13 +107,13 @@ export function tokenizeTemplateString(sourceToken: Token) {
     return tokens
 }
 
-function shiftTokensColumn(tokens: Token[], amount: number) {
+function shiftTokensColumn(tokens: readonly Token[], amount: number) {
     for (const token of tokens) {
         token.position.column += amount - 1
     }
 }
 
-function shiftTokensLine(tokens: Token[], amount: number) {
+function shiftTokensLine(tokens: readonly Token[], amount: number) {
     for (const token of tokens) {
         token.position.line += amount - 1
     }

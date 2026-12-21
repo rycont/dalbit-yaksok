@@ -71,7 +71,7 @@ export function createLineFetcher(
     }
 }
 
-export function getLineTokens(tokens: Token[]): TokenLine[] {
+export function getLineTokens(tokens: readonly Token[]): TokenLine[] {
     const linebreaks = [-1]
         .concat(
             tokens.flatMap((t, i) =>

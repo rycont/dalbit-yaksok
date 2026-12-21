@@ -14,7 +14,7 @@ export enum FunctionPartType {
 export type FunctionStaticPart = {
     type: FunctionPartType.static
     isSuffix: boolean
-    names: Token[]
+    names: readonly Token[]
 }
 
 export type FunctionParameterPart = {
@@ -27,7 +27,7 @@ export type FunctionHeaderPart = FunctionParameterPart | FunctionStaticPart
 export interface ParameterElement {
     name: string
     optional: boolean
-    tokens: Token[]
+    tokens: readonly Token[]
 }
 
 export interface FunctionSignature {

@@ -23,7 +23,7 @@ export class Sequence extends Node {
 
     constructor(
         public items: Evaluable[],
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }
@@ -38,7 +38,7 @@ export class ListLiteral extends Evaluable<Evaluable[]> {
 
     constructor(
         items: Evaluable[],
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
         this.subnode = items
@@ -67,7 +67,7 @@ export class TupleLiteral extends Evaluable<Evaluable[]> {
 
     constructor(
         subnode: Evaluable[],
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
         this.subnode = subnode
@@ -97,7 +97,7 @@ export class IndexFetch extends Evaluable {
     constructor(
         public list: Evaluable<SubnodeScheme>,
         public index: Evaluable<SubnodeScheme>,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }

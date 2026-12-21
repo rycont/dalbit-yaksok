@@ -19,7 +19,7 @@ export class UnconditionedLoop implements Statement {
     constructor(
         public scope: Scope,
         public body: Block,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame) {

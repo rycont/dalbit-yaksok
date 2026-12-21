@@ -7,7 +7,7 @@ export class AlreadyDefinedFunctionError extends YaksokError {
     constructor(props: {
         resource: { name: string }
         scope: Scope
-        tokens: Token[]
+        tokens: readonly Token[]
     }) {
         super(props)
         this.message = `이미 ${bold(
@@ -22,7 +22,7 @@ export class CallStackDepthExceededError extends YaksokError<
     { limit: number; depth: number } | undefined
 > {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: { limit: number; depth: number }
     }) {
         super(props)
@@ -35,7 +35,7 @@ export class UnexpectedArgumentError extends YaksokError<{
     names: string[]
 }> {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: { names: string[] }
         scope?: Scope
     }) {

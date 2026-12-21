@@ -6,16 +6,16 @@ import {
     FunctionSignature,
 } from './type'
 
-export function extractSignature(signatureTokens: Token[]): {
+export function extractSignature(signatureTokens: readonly Token[]): {
     signature: FunctionSignature
-    notParsableTokens: Token[]
+    notParsableTokens: readonly Token[]
 } {
     const tokenGroups: {
         type: FunctionPartType
-        tokens: Token[]
+        tokens: readonly Token[]
     }[] = []
 
-    const notParsableTokens: Token[] = []
+    let notParsableTokens: readonly Token[] = []
 
     for (const token of signatureTokens) {
         if (token.type === TOKEN_TYPE.SPACE) {
@@ -40,7 +40,7 @@ export function extractSignature(signatureTokens: Token[]): {
                     tokens: [token],
                 })
             } else {
-                lastGroup.tokens.push(token)
+                lastGroup.tokens = lastGroup.tokens.concat(token)
             }
 
             continue
@@ -60,7 +60,7 @@ export function extractSignature(signatureTokens: Token[]): {
                     tokens: [token],
                 })
             } else {
-                lastGroup.tokens.push(token)
+                lastGroup.tokens = lastGroup.tokens.concat(token)
             }
 
             continue
@@ -73,23 +73,23 @@ export function extractSignature(signatureTokens: Token[]): {
                     tokens: [token],
                 })
             } else {
-                lastGroup.tokens.push(token)
+                lastGroup.tokens = lastGroup.tokens.concat(token)
             }
 
             continue
         }
 
         if (token.type === TOKEN_TYPE.QUESTION_MARK) {
-            lastGroup.tokens.push(token)
+            lastGroup.tokens = lastGroup.tokens.concat(token)
             continue
         }
 
         if (token.type === TOKEN_TYPE.COMMA) {
-            lastGroup.tokens.push(token)
+            lastGroup.tokens = lastGroup.tokens.concat(token)
             continue
         }
 
-        notParsableTokens.push(token)
+        notParsableTokens = notParsableTokens.concat(token)
     }
 
     const headerParts = tokenGroups.map<FunctionHeaderPart>((g, i, a) => {

@@ -5,7 +5,7 @@ import { YaksokError, type Token, TOKEN_TYPE } from '@dalbit-yaksok/core'
 import { tokenizeTemplateString } from './template-string.ts'
 
 class Tokenizer {
-    private tokens: Token[] = []
+    private tokens: readonly Token[] = []
     private index = 0
 
     private column = 1
@@ -52,7 +52,9 @@ class Tokenizer {
                             },
                         }
 
-                        this.tokens.push(...tokenizeTemplateString(stringToken))
+                        this.tokens = this.tokens.concat(
+                            tokenizeTemplateString(stringToken),
+                        )
                     } else {
                         const type =
                             0 < this.bracketDepth &&
@@ -60,7 +62,7 @@ class Tokenizer {
                                 ? TOKEN_TYPE.NEW_LINE_IN_SEQUENCE
                                 : rule.type
 
-                        this.tokens.push({
+                        this.tokens = this.tokens.concat({
                             type,
                             value: value,
                             position: {
@@ -109,7 +111,7 @@ class Tokenizer {
             }
 
             // If no rule accepted the char, it's an UNKNOWN token.
-            this.tokens.push({
+            this.tokens = this.tokens.concat({
                 type: TOKEN_TYPE.UNKNOWN,
                 position: {
                     line: this.line,
@@ -145,7 +147,7 @@ class Tokenizer {
     }
 }
 
-export function tokenize(text: string): Token[] {
+export function tokenize(text: string): readonly Token[] {
     const tokens = new Tokenizer(text).tokenize()
     return tokens
 }

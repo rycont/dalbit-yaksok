@@ -21,7 +21,7 @@ export class DeclareFunction implements Statement {
         public scope: Scope,
         private slotKey: SlotKey,
         private body: Block,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     execute(runFrame: RunFrame) {
@@ -57,7 +57,7 @@ export class DeclareFFI implements Statement {
         private slotKey: SlotKey,
         public runtime: string,
         public body: string,
-        public tokens: Token[],
+        public tokens: readonly Token[],
         private parameterScope: Scope,
         private parameters: readonly SlotKey[],
     ) {}
@@ -100,7 +100,7 @@ export class DeclareEvent implements Statement {
         private eventId: string,
         private slotKey: SlotKey,
         private callbackSlotKey: SlotKey,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     execute(runFrame: RunFrame): Promise<void> {
