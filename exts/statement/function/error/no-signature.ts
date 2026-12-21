@@ -9,7 +9,7 @@ import {
 
 export class FunctionMustHaveSignature extends YaksokError {
     constructor(props: {
-        tokens: Token[]
+        tokens: readonly Token[]
         scope: Scope
         statement: Statement
     }) {

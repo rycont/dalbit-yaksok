@@ -13,7 +13,7 @@ export class NumberLiteral extends Evaluable<null, NumberValue> {
 
     constructor(
         private content: number,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }
@@ -39,7 +39,7 @@ export class BooleanLiteral extends Evaluable {
 
     constructor(
         private content: boolean,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }
@@ -60,7 +60,7 @@ export class BooleanLiteral extends Evaluable {
 export class EmptyLiteral extends Evaluable {
     static override friendlyName = '비어있음'
 
-    constructor(public override tokens: Token[] = []) {
+    constructor(public override tokens: readonly Token[] = []) {
         super()
     }
 

@@ -1,5 +1,4 @@
 import type {
-    SRRule,
     Token,
     Statement,
     LineFetcher,
@@ -12,13 +11,13 @@ export type Brand<K, T> = K & { __brand: T }
 
 export interface TokenLine {
     level: number
-    validTokens: Token[]
+    validTokens: readonly Token[]
     rawRange: [number, number]
 }
 
 export interface FactoryParsers {
     statement: (lines: TokenLine[], scope?: Scope) => Block
-    value: (tokens: Token[]) => Evaluable
+    value: (tokens: readonly Token[]) => Evaluable
 }
 
 export type RDFactory = (
@@ -33,6 +32,8 @@ export interface RDRule {
     factory: RDFactory
 }
 
+export const UserDefinedRDRule = Symbol('UserDefinedRDRule')
+
 export interface FactoryResult {
     instance: Statement
     consumed: LineFetcher
@@ -40,6 +41,5 @@ export interface FactoryResult {
 }
 
 export interface RuleList {
-    sr: SRRule[]
-    rd: RDRule[]
+    statement: RDRule[]
 }

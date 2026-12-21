@@ -12,13 +12,15 @@ import {
     type Token,
     RunFrame,
     createRunFrame,
+    NonAtomicOperandError,
 } from '@dalbit-yaksok/core'
 
 export class CodeFile {
     readonly ast: Block
-    readonly tokens: Token[]
+    readonly tokens: readonly Token[]
     readonly text: string
     readonly prepareErrors: YaksokError[]
+    readonly prepareWarnings: NonAtomicOperandError[]
 
     private _ranFrame: RunFrame | null = null
 
@@ -43,9 +45,14 @@ export class CodeFile {
         this.ast = ast
         this.tokens = tokens
         this.text = text
-        this.prepareErrors = validationErrors
+        this.prepareErrors = validationErrors.filter(
+            (error) => !(error instanceof NonAtomicOperandError),
+        )
+        this.prepareWarnings = validationErrors.filter(
+            (error) => error instanceof NonAtomicOperandError,
+        )
 
-        for (const error of validationErrors) {
+        for (const error of this.prepareErrors) {
             session.stderr(renderErrorString(error), error)
         }
     }
@@ -65,7 +72,10 @@ export class CodeFile {
             throw new Error('CodeFile은 한번만 실행할 수 있습니다.')
         }
 
-        const runFrame = createRunFrame(this.ast.scope, this.session.baseFrame)
+        const runFrame = createRunFrame(
+            this.ast.scope,
+            this.session.baseFrame ?? this.session.globalFrame,
+        )
 
         try {
             await this.session.withRuntimeContext(
@@ -82,6 +92,7 @@ export class CodeFile {
             await Promise.allSettled(this.session.aliveListeners)
 
             this._ranFrame = runFrame
+            this.session.registerExecutedModule(this.fileName, runFrame)
 
             return runFrame
         } catch (e) {
@@ -103,7 +114,7 @@ export class CodeFile {
 function parseWithSession(code: string, session: YaksokSession) {
     let validationErrors: YaksokError[]
     let ast: Block
-    let tokens: Token[] | null = null
+    let tokens: readonly Token[] | null = null
 
     tokens = tokenize(code)
     const tokenLines = getLineTokens(tokens)

@@ -17,7 +17,7 @@ import {
 
 export class YaksokError<T = unknown> extends Error {
     position?: Position
-    tokens?: Token[]
+    tokens?: readonly Token[]
     resource: T
     codeFile?: CodeFile
     child?: YaksokError
@@ -29,7 +29,7 @@ export class YaksokError<T = unknown> extends Error {
         node?: Node
         scope?: Scope
         position?: Position
-        tokens?: Token[]
+        tokens?: readonly Token[]
     })
     constructor(props: { statement: Statement })
     constructor(props: {
@@ -37,14 +37,14 @@ export class YaksokError<T = unknown> extends Error {
         scope?: Scope
         position?: Position
         resource: T
-        tokens?: Token[]
+        tokens?: readonly Token[]
     })
     constructor(props: {
         node?: Node
         scope?: Scope
         position?: Position
         resource?: T
-        tokens?: Token[]
+        tokens?: readonly Token[]
         statement?: Statement
     }) {
         super()

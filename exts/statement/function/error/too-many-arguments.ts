@@ -9,7 +9,7 @@ export class TooManyArgumentsError extends YaksokError<{
             expectedMax: number
             given: number
         }
-        tokens: Token[]
+        tokens: readonly Token[]
     }) {
         super(props)
 

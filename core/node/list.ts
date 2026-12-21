@@ -1,7 +1,5 @@
 import {
-    BrokenBracketError,
     Evaluable,
-    Expression,
     IndexedValue,
     ListIndexMustBeGreaterOrEqualThan0Error,
     ListValue,
@@ -19,19 +17,18 @@ import {
     YaksokError,
     RunFrame,
 } from '@dalbit-yaksok/core'
-import { blue } from '../util/terminal.ts'
 
 export class Sequence extends Node {
     static override friendlyName = '나열된 값'
 
     constructor(
         public items: Evaluable[],
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }
 
-    validate(): YaksokError[] {
+    override validate(): YaksokError[] {
         return this.parsingErrors
     }
 }
@@ -41,8 +38,7 @@ export class ListLiteral extends Evaluable<Evaluable[]> {
 
     constructor(
         items: Evaluable[],
-        public closingBracket: Expression | null,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
         this.subnode = items
@@ -62,19 +58,7 @@ export class ListLiteral extends Evaluable<Evaluable[]> {
             .flatMap((item) => item.validate())
             .filter((error): error is YaksokError => !!error)
 
-        const bracketErrors = this.closingBracket
-            ? []
-            : [
-                  new BrokenBracketError({
-                      resource: {
-                          message: `목록에는 닫는 괄호가 필요해요. 쉼표로 값을 나열하고 나서, ${blue(']')}로 목록을 닫아주세요.`,
-                      },
-                      node: this,
-                      scope: this.scope,
-                  }),
-              ]
-
-        return errors.concat(bracketErrors)
+        return errors.concat(this.parsingErrors)
     }
 }
 
@@ -83,7 +67,7 @@ export class TupleLiteral extends Evaluable<Evaluable[]> {
 
     constructor(
         subnode: Evaluable[],
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
         this.subnode = subnode
@@ -113,7 +97,7 @@ export class IndexFetch extends Evaluable {
     constructor(
         public list: Evaluable<SubnodeScheme>,
         public index: Evaluable<SubnodeScheme>,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
     }
@@ -251,7 +235,7 @@ export class IndexFetch extends Evaluable {
         const errors = [
             ...(this.list.validate() || []),
             ...(this.index.validate() || []),
-        ]
+        ].concat(this.parsingErrors)
 
         return errors
     }

@@ -1,4 +1,5 @@
 import {
+    CapabilityType,
     Evaluable,
     Extension,
     FactoryParsers,
@@ -44,7 +45,7 @@ const indexSetterPattern = j
 
 const extension: Extension = {
     capabilties: {
-        Grammer: [
+        [CapabilityType.Statement]: [
             {
                 name: '변수 정하기',
                 factory(code, parse, scope) {
@@ -96,20 +97,29 @@ const extension: Extension = {
                         )
 
                         if (!slotKey) {
-                            const newSlot = createVariableSlot(
-                                nameExtraction.name,
-                            )
-
-                            slotKey = scope.addSlot(newSlot)
+                            const { name } = nameExtraction
+                            const key = scope.addSlot(createVariableSlot(name))
+                            scope.addBuilderPattern({
+                                pattern: [new Set([name])],
+                                build: (_args, tokens) =>
+                                    new Identifier(
+                                        scope,
+                                        key,
+                                        name,
+                                        tokens,
+                                        false,
+                                    ),
+                            })
+                            slotKey = key
+                            foundScope = scope
                         }
 
-                        const declaredScope = foundScope ?? scope
-
                         const target = new Identifier(
-                            declaredScope,
+                            foundScope,
                             slotKey,
                             nameExtraction.name,
                             testResult.name,
+                            false,
                         )
 
                         const node = new SetVariable(
@@ -153,7 +163,7 @@ const extension: Extension = {
 }
 
 function extractName(
-    nameTokens: Token[],
+    nameTokens: readonly Token[],
     parse: FactoryParsers,
 ): (
     | {

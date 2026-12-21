@@ -1,4 +1,9 @@
-import { Extension, Token, TOKEN_TYPE } from '@dalbit-yaksok/core'
+import {
+    CapabilityType,
+    Extension,
+    Token,
+    TOKEN_TYPE,
+} from '@dalbit-yaksok/core'
 import { j } from '@dalbit-yaksok/pattern'
 import { Print } from './node'
 
@@ -15,7 +20,7 @@ const pattern = j
 
 const extension: Extension = {
     capabilties: {
-        Grammer: [
+        [CapabilityType.Statement]: [
             {
                 name: '보여주기',
                 factory(code, parse, scope) {

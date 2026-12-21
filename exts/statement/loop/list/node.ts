@@ -2,7 +2,6 @@ import {
     Block,
     Evaluable,
     IndexedValue,
-    NodeCapability,
     NotEnumerableValueForListLoopError,
     onRunChild,
     RunFrame,
@@ -21,14 +20,13 @@ export class ListLoop implements Statement {
     public parsingErrors: YaksokError[] = []
 
     static friendlyName = '목록 반복'
-    static accepts = [NodeCapability.LOOP_CONTROL]
 
     constructor(
         public scope: Scope,
         public list: Evaluable,
         public indicator: SlotKey,
         public body: Block,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame): Promise<void> {

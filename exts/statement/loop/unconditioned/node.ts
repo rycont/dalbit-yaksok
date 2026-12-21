@@ -1,7 +1,6 @@
 import {
     Block,
     LoopWithoutBodyError,
-    NodeCapability,
     onRunChild,
     RunFrame,
     Scope,
@@ -13,7 +12,6 @@ import { ContinueSignal } from '../continue/signal'
 import { BreakSignal } from '../break/signal'
 
 export class UnconditionedLoop implements Statement {
-    static accepts = [NodeCapability.LOOP_CONTROL]
     public parsingErrors: YaksokError[] = []
 
     static friendlyName = '반복'
@@ -21,7 +19,7 @@ export class UnconditionedLoop implements Statement {
     constructor(
         public scope: Scope,
         public body: Block,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame) {

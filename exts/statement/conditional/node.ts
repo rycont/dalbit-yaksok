@@ -21,7 +21,7 @@ export class IfStatement implements Statement {
     constructor(
         public scope: Scope,
         public cases: Case[],
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame) {

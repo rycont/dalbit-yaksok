@@ -5,8 +5,32 @@ import {
     NotProperIndexKeyType,
     NumberValue,
     StringValue,
+    TargetIsNotIndexedValueError,
     ValueType,
+    YaksokSession,
 } from '@dalbit-yaksok/core'
+
+test('인덱싱은 바로 앞 값에 붙고 괄호는 대상을 바꾼다', async () => {
+    const output: string[] = []
+    const errors: unknown[] = []
+    const session = new YaksokSession({
+        stdout: (line) => output.push(line),
+        stderr: (_message, error) => errors.push(error),
+    })
+    await session
+        .addModule(
+            'main',
+            `
+목록 = [10, 20]
+1 + 목록[0] 보여주기
+`,
+        )
+        .run()
+    expect(output).toEqual(['11'])
+
+    await session.addModule('grouped', '(1 + 2)[0] 보여주기').run()
+    expect(errors[0]).toBeInstanceOf(TargetIsNotIndexedValueError)
+})
 
 test('IndexedValue getItemsFromKeys', () => {
     const indexed = new IndexedValue(

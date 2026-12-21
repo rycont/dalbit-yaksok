@@ -21,7 +21,7 @@ export class TypeCast extends Evaluable<Evaluable> {
     constructor(
         value: Evaluable,
         public targetType: TypeCastTarget,
-        public override tokens: Token[],
+        public override tokens: readonly Token[],
     ) {
         super()
         this.subnode = value

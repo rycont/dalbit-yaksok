@@ -10,6 +10,7 @@ import {
 import { FFIObject } from '../value/ffi'
 import { FunctionObject } from '../value/function'
 import { EventSubscriptionObject } from '../value/event'
+import { isFunctionSlot } from '../slot'
 
 export class DeclareFunction implements Statement {
     static friendlyName = '새 약속 만들기'
@@ -18,19 +19,27 @@ export class DeclareFunction implements Statement {
 
     constructor(
         public scope: Scope,
-        private slot: SlotKey,
+        private slotKey: SlotKey,
         private body: Block,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     execute(runFrame: RunFrame) {
+        const slot = this.scope.slots.get(this.slotKey)
+
+        if (!slot || !isFunctionSlot(slot)) {
+            throw 'Invalid Runnable Slot'
+        }
+
         const runnable = new FunctionObject(
-            this.scope.slots.get(this.slot)!.name,
+            slot.name,
             this.body,
             runFrame,
+            slot.parameterScope,
+            slot.parameters,
         )
 
-        runFrame.set(this.slot, runnable)
+        runFrame.set(this.slotKey, runnable)
         return Promise.resolve()
     }
 
@@ -48,7 +57,9 @@ export class DeclareFFI implements Statement {
         private slotKey: SlotKey,
         public runtime: string,
         public body: string,
-        public tokens: Token[],
+        public tokens: readonly Token[],
+        private parameterScope: Scope,
+        private parameters: readonly SlotKey[],
     ) {}
 
     public parsingErrors: YaksokError[] = []
@@ -60,6 +71,8 @@ export class DeclareFFI implements Statement {
                 this.body,
                 this.runtime,
                 runFrame,
+                this.parameterScope,
+                this.parameters,
             )
 
             runFrame.set(this.slotKey, runnable)
@@ -87,17 +100,16 @@ export class DeclareEvent implements Statement {
         private eventId: string,
         private slotKey: SlotKey,
         private callbackSlotKey: SlotKey,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     execute(runFrame: RunFrame): Promise<void> {
-        // this.scope.events.set(this.eventId, this)
-
         runFrame.set(
             this.slotKey,
             new EventSubscriptionObject(
                 this.eventId,
                 this.callbackSlotKey,
+                this.slotKey,
                 runFrame,
             ),
         )

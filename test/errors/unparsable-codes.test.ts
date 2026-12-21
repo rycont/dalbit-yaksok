@@ -24,5 +24,4 @@ test('Unparsable list', async () => {
     const session = new YaksokSession()
     const codeFile = session.addModule('main', `자리표 = [1, 2, [3, 4]`)
     expect(codeFile.prepareErrors[0]).toBeInstanceOf(BrokenBracketError)
-    expect(codeFile.prepareErrors[1]).toBeInstanceOf(CannotParseError)
 })

@@ -206,15 +206,19 @@ export class Chain<const R, const Shape extends ChainShapeBase> {
 
         const body = `${this.buildField(inputName, requester)}\nreturn ${selectJarName}`
 
-        const func = Chain.functionObjectCache.getOrInsertComputed(body, () => {
+        let func = Chain.functionObjectCache.get(body)
+
+        if (!func) {
             // oxlint-disable-next-line typescript/no-implied-eval
-            return new Function(
+            func = new Function(
                 argArrayName,
                 inputName,
                 `${selectJarName} = ${selectJarContent}`,
                 body,
             )
-        })
+
+            Chain.functionObjectCache.set(body, func)
+        }
 
         const builtCaller = {
             id: args.values().toArray(),

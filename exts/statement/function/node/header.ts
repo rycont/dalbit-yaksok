@@ -17,7 +17,7 @@ export class FunctionDeclareHeader implements Statement {
 
     constructor(
         public signature: FunctionSignature,
-        public tokens: Token[],
+        public tokens: readonly Token[],
         public scope: Scope,
     ) {}
 

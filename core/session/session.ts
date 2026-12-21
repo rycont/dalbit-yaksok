@@ -12,6 +12,10 @@ import {
     type RuntimeContext,
     RunFrame,
     SlotKey,
+    createModuleSlot,
+    createRunFrame,
+    createRuleList,
+    ModuleValue,
 } from '@dalbit-yaksok/core'
 
 import functionStatement from '@dalbit-yaksok/statement-function'
@@ -38,6 +42,11 @@ export class YaksokSession {
 
     public extensions: Extension[] = [...DEFAULT_EXTS]
     public baseFrame: RunFrame | null = null
+
+    // 모든 파일의 공통 부모가 되는 전역 환경이다. 실행이 끝난 파일은
+    // '@파일이름' 모듈 슬롯으로 여기 등록된다.
+    public globalScope: Scope
+    public globalFrame: RunFrame
 
     public files: Record<string, CodeFile> = {}
     public runtimeContext: RuntimeContext | null = null
@@ -66,6 +75,17 @@ export class YaksokSession {
     }> = {}) {
         this.stdout = stdout
         this.stderr = stderr
+
+        // 전역 스코프는 파일 스코프들이 이미 확장 규칙을 가지므로 규칙은
+        // 비워 두고, 모듈 슬롯만 담는다.
+        this.globalScope = new Scope({ session: this })
+        this.globalScope.ruleList = createRuleList()
+        this.globalFrame = createRunFrame(this.globalScope, null)
+    }
+
+    public registerExecutedModule(fileName: string, frame: RunFrame): void {
+        const key = this.globalScope.addSlot(createModuleSlot(fileName))
+        this.globalFrame.set(key, new ModuleValue(frame))
     }
 
     addModule(moduleName: string, code: string): CodeFile {

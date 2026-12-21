@@ -13,7 +13,7 @@ import {
 export class UnknownOperatorError extends YaksokError {
     constructor(props: {
         position?: Position
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             operator: Operator
         }
@@ -46,7 +46,7 @@ export class InvalidTypeForCompareError extends YaksokError {
 export class InvalidTypeForOperatorError extends YaksokError {
     constructor(props: {
         position?: Position
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             operator: Operator
             operands: ValueType[]
@@ -66,7 +66,7 @@ export class InvalidTypeForOperatorError extends YaksokError {
 
 export class RangeStartMustBeIntegerError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             start: ValueType
         }
@@ -80,7 +80,7 @@ export class RangeStartMustBeIntegerError extends YaksokError {
 
 export class RangeEndMustBeIntegerError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             end: ValueType
         }
@@ -94,7 +94,7 @@ export class RangeEndMustBeIntegerError extends YaksokError {
 
 export class NotBooleanTypeError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             value: ValueType
         }
@@ -108,7 +108,7 @@ export class NotBooleanTypeError extends YaksokError {
 
 export class FormulaStackUnderflowError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             formula: Formula
         }
@@ -121,7 +121,7 @@ export class FormulaStackUnderflowError extends YaksokError {
 
 export class InvalidFormulaError extends YaksokError {
     constructor(props: {
-        tokens?: Token[]
+        tokens?: readonly Token[]
         resource: {
             formula: Formula
         }

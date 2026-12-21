@@ -1,7 +1,7 @@
 import { Token, YaksokError } from '@dalbit-yaksok/core'
 
 export abstract class Signal {
-    constructor(public tokens: Token[]) {}
+    constructor(public tokens: readonly Token[]) {}
 
     abstract getUnhandledError(): YaksokError
 }

@@ -1,4 +1,5 @@
 import {
+    Identifier,
     NotProperIdentifierNameToDefineError,
     Token,
     TOKEN_TYPE,
@@ -69,8 +70,13 @@ const grammer: RDRule = {
             parent: scope,
         })
 
-        const slot = createItemIndicatorSlot(loopIndex.name)
-        const slotKey = bodyScope.addSlot(slot)
+        const { name } = loopIndex
+        const slotKey = bodyScope.addSlot(createItemIndicatorSlot(name))
+        bodyScope.addBuilderPattern({
+            pattern: [new Set([name])],
+            build: (_args, tokens) =>
+                new Identifier(bodyScope, slotKey, name, tokens, false),
+        })
 
         const [bodyTokens, bodyConsumed] = lineConsumed.block.consume()
         const body = parse.statement(bodyTokens, bodyScope)
@@ -94,7 +100,7 @@ const grammer: RDRule = {
     },
 }
 
-function extractName(nameTokens: Token[]) {
+function extractName(nameTokens: readonly Token[]) {
     if (
         nameTokens.length === 1 &&
         nameTokens[0].type === TOKEN_TYPE.IDENTIFIER

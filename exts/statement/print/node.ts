@@ -14,7 +14,7 @@ export class Print implements Statement {
     constructor(
         public scope: Scope,
         private value: Evaluable,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame): Promise<void> {

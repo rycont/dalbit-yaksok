@@ -1,6 +1,6 @@
 {
     "name": "test",
-    "version": "7.1.0",
+    "version": "2612.1",
     "type": "module",
     "dependencies": {
         "@dalbit-yaksok/core": "workspace:*",

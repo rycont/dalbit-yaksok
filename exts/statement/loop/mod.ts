@@ -1,4 +1,4 @@
-import { Extension } from '@dalbit-yaksok/core'
+import { CapabilityType, Extension } from '@dalbit-yaksok/core'
 import conditional from './conditional/grammer'
 import counted from './counted/grammer'
 import list from './list/grammer'
@@ -8,7 +8,7 @@ import continueCapability from './continue/grammer'
 
 const extension: Extension = {
     capabilties: {
-        Grammer: [
+        [CapabilityType.Statement]: [
             conditional,
             counted,
             list,

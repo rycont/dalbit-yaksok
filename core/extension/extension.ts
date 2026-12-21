@@ -1,14 +1,15 @@
 import type { ValueType, RDRule, RunFrame } from '@dalbit-yaksok/core'
 
-enum CapabilityType {
+export enum CapabilityType {
     FFI = 'FFI',
-    Grammer = 'Grammer',
+    Statement = 'Grammer',
+    Value = 'Value',
     File = 'File',
 }
 
 interface Capability {
     [CapabilityType.FFI]?: FFICapability[]
-    [CapabilityType.Grammer]?: GrammerCapability
+    [CapabilityType.Statement]?: StatementCapability
     [CapabilityType.File]?: FileCapability
 }
 
@@ -23,7 +24,7 @@ export interface FFICapability {
     ) => Promisable<ValueType>
 }
 
-export type GrammerCapability = RDRule[]
+export type StatementCapability = RDRule[]
 
 export type FileCapability = {
     fileName: string

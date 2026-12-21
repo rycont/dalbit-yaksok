@@ -7,7 +7,7 @@ export class FFIResultTypeIsNotForYaksokError extends YaksokError {
     constructor(props: {
         value: any
         ffiName: string | null
-        tokens: Token[]
+        tokens: readonly Token[]
     }) {
         super(props)
 
@@ -44,7 +44,7 @@ export class ErrorInFFIExecution extends YaksokError {
 export class ErrorOccurredWhileRunningFFIExecution extends YaksokError {
     constructor(props: {
         ffiName: string | null
-        tokens: Token[]
+        tokens: readonly Token[]
         child: YaksokError
     }) {
         super(props)

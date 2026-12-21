@@ -7,7 +7,7 @@ export class Break implements Statement {
 
     constructor(
         public scope: Scope,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     execute(): Promise<never> {

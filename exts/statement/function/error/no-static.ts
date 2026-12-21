@@ -2,7 +2,7 @@ import { Token, YaksokError, Scope, Statement } from '@dalbit-yaksok/core'
 
 export class FunctionMustHaveOneOrMoreStringPartError extends YaksokError {
     constructor(props: {
-        tokens: Token[]
+        tokens: readonly Token[]
         scope: Scope
         statement: Statement
     }) {

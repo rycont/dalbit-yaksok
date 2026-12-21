@@ -2,7 +2,6 @@ import {
     Block,
     Evaluable,
     LoopCountIsNotNumberError,
-    NodeCapability,
     NumberValue,
     onRunChild,
     RunFrame,
@@ -16,14 +15,13 @@ import { BreakSignal } from '../break/signal'
 
 export class CountLoop implements Statement {
     static friendlyName = '횟수 반복'
-    static accepts = [NodeCapability.LOOP_CONTROL]
     public parsingErrors: YaksokError[] = []
 
     constructor(
         public scope: Scope,
         private count: Evaluable,
         private body: Block,
-        public tokens: Token[],
+        public tokens: readonly Token[],
     ) {}
 
     async execute(runFrame: RunFrame): Promise<void> {
